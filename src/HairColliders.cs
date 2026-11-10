@@ -55,7 +55,54 @@ namespace RandomCardPicker
             RandomCardPickerPlugin.Logger.LogMessage(targets.Count + " character(s): removed \"" + keyword + "\" from " + bones + " hair bone(s) (" + removed + " links)");
         }
 
-                private static HashSet<DynamicBoneCollider> FindColliders(Studio.Studio studio, string[] keywords)
+                /// <summary>Debug: writes the selected characters' own colliders and the settings of their hair bones to the BepInEx log.</summary>
+        public static void Dump()
+        {
+            var studio = Singleton<Studio.Studio>.Instance;
+            if (studio == null) return;
+
+            var log = RandomCardPickerPlugin.Logger;
+            var selected = new HashSet<TreeNodeObject>(studio.treeNodeCtrl.selectNodes);
+            var targets = studio.dicInfo.Values.OfType<OCIChar>().Where(x => selected.Contains(x.treeNodeObject)).ToList();
+            if (targets.Count == 0)
+            {
+                log.LogMessage("Select a character first");
+                return;
+            }
+
+            foreach (var chara in targets)
+            {
+                var cha = chara.charInfo;
+                log.LogInfo("=== Hair collider dump: " + cha.chaFile.parameter.fullname + " ===");
+
+                log.LogInfo("-- Colliders under the character");
+                foreach (var c in cha.GetComponentsInChildren<DynamicBoneCollider>(true))
+                    log.LogInfo("  " + GetPath(c.transform, cha.transform) + " | center=" + c.m_Center + " radius=" + c.m_Radius + " height=" + c.m_Height
+                                + " dir=" + c.m_Direction + " bound=" + c.m_Bound + " active=" + c.gameObject.activeInHierarchy + " enabled=" + c.enabled);
+
+                log.LogInfo("-- Hair bones");
+                foreach (var bone in GetHairBones(cha))
+                {
+                    var list = bone.m_Colliders == null ? "null" : string.Join(", ", bone.m_Colliders.Select(c => c == null ? "(null)" : c.name).ToArray());
+                    log.LogInfo("  " + GetPath(bone.transform, cha.transform) + " | root=" + (bone.m_Root != null ? bone.m_Root.name : "null")
+                                + " radius=" + bone.m_Radius + " stiffness=" + bone.m_Stiffness + " elasticity=" + bone.m_Elasticity + " damping=" + bone.m_Damping
+                                + " inert=" + bone.m_Inert + " colliders(" + (bone.m_Colliders == null ? 0 : bone.m_Colliders.Count) + ")=[" + list + "]");
+                }
+            }
+
+            RandomCardPickerPlugin.Logger.LogMessage("Dumped " + targets.Count + " character(s) to the log");
+        }
+
+        private static string GetPath(Transform t, Transform stop)
+        {
+            var parts = new List<string>();
+            for (; t != null && t != stop; t = t.parent)
+                parts.Add(t.name);
+            parts.Reverse();
+            return string.Join("/", parts.ToArray());
+        }
+
+        private static HashSet<DynamicBoneCollider> FindColliders(Studio.Studio studio, string[] keywords)
         {
             var result = new HashSet<DynamicBoneCollider>();
 

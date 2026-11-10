@@ -29,6 +29,7 @@ namespace RandomCardPicker
         internal static ConfigEntry<KeyboardShortcut> SelectFemaleKey { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> HairColliderKey { get; private set; }
+        internal static ConfigEntry<KeyboardShortcut> DumpHairKey { get; private set; }
         internal static ConfigEntry<string> HairColliderKeywords { get; private set; }
 
         private void Awake()
@@ -57,6 +58,9 @@ namespace RandomCardPicker
 
             HairColliderKey = Config.Bind("Hotkeys", "Free hair from colliders", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
                 "Stops the scene's colliders (see Collider name keywords) from affecting the hair of the selected characters (all characters when none is selected), including hair made from accessories. Fixes hair stuck to a j694 collider. Load the scene again to undo.");
+
+            DumpHairKey = Config.Bind("Hotkeys", "Dump hair colliders (debug)", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl, KeyCode.LeftAlt),
+                "Writes the selected characters' colliders and hair bone settings to the BepInEx log, for debugging hair clipping.");
 
             HairColliderKeywords = Config.Bind("Hair", "Collider name keywords", "j694,DynamicBoneCollider",
                 "Comma separated. Colliders on scene items whose name contains any of these (case insensitive) are removed from the hair. Characters' own colliders are never touched.");
@@ -121,6 +125,18 @@ namespace RandomCardPicker
                 try
                 {
                     FemaleSelector.SelectNext();
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
+            }
+
+            if (DumpHairKey.Value.IsDown())
+            {
+                try
+                {
+                    HairColliders.Dump();
                 }
                 catch (System.Exception ex)
                 {
