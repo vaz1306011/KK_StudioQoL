@@ -18,6 +18,10 @@ namespace RandomCardPicker
 
         private static TreeNodeObject scrollTarget;
         private static int scrollDelay;
+        private static int waitedFrames;
+        private static int stableFrames;
+        private static Vector3 lastLayoutKey;
+        private const int MaxWaitFrames = 30;
 
         public static void SelectNext()
         {
@@ -56,29 +60,51 @@ namespace RandomCardPicker
             // The list needs a moment to lay out the newly opened nodes before their position is known
             scrollTarget = node;
             scrollDelay = ScrollDelayFrames;
+            waitedFrames = 0;
+            stableFrames = 0;
+            lastLayoutKey = Vector3.zero;
         }
 
         /// <summary>Called every frame, scrolls the workspace to the selected character once the layout has settled.</summary>
         public static void Update()
         {
-            if (scrollTarget == null || --scrollDelay > 0) return;
+            if (scrollTarget == null) return;
 
             var node = scrollTarget;
-            scrollTarget = null;
-            if (node == null || !node.gameObject.activeInHierarchy) return;
+            var scrollRect = node != null
+                ? Traverse.Create(Singleton<Studio.Studio>.Instance.treeNodeCtrl).Field("scrollRect").GetValue<ScrollRect>()
+                : null;
+            if (node == null || scrollRect == null || scrollRect.content == null)
+            {
+                scrollTarget = null;
+                return;
+            }
 
-            var scrollRect = Traverse.Create(Singleton<Studio.Studio>.Instance.treeNodeCtrl).Field("scrollRect").GetValue<ScrollRect>();
-            if (scrollRect == null || scrollRect.content == null) return;
-
+            // Opening many nodes can take several frames to lay out, wait until the node's position and the content size stop changing
             var content = scrollRect.content;
+            var layoutKey = new Vector3(node.rectNode.anchoredPosition.y, content.rect.height, node.gameObject.activeInHierarchy ? 1f : 0f);
+            if (scrollDelay > 0) scrollDelay--;
+            if (layoutKey != lastLayoutKey && ++waitedFrames < MaxWaitFrames)
+            {
+                lastLayoutKey = layoutKey;
+                stableFrames = 0;
+                return;
+            }
+            lastLayoutKey = layoutKey;
+            if (scrollDelay > 0 || (++stableFrames < 2 && waitedFrames < MaxWaitFrames)) return;
+
+            scrollTarget = null;
+            if (!node.gameObject.activeInHierarchy) return;
+
             var viewport = scrollRect.viewport ?? scrollRect.GetComponent<RectTransform>();
             Canvas.ForceUpdateCanvases();
 
-            // Both in the content's local space, so the difference is how far the content has to move to put the node in the middle
-            var offset = RectTransformUtility.CalculateRelativeRectTransformBounds(content, node.rectNode).center.y
-                         - RectTransformUtility.CalculateRelativeRectTransformBounds(content, viewport).center.y;
-            content.anchoredPosition -= new Vector2(0f, offset);
-            scrollRect.verticalNormalizedPosition = Mathf.Clamp01(scrollRect.verticalNormalizedPosition);
+            var scrollable = content.rect.height - viewport.rect.height;
+            if (scrollable <= 0f) return;
+
+            // Where the node's center sits in the content, as the normalized position that puts it in the middle of the viewport
+            var nodeY = RectTransformUtility.CalculateRelativeRectTransformBounds(content, node.rectNode).center.y;
+            scrollRect.verticalNormalizedPosition = Mathf.Clamp01((nodeY - content.rect.yMin - viewport.rect.height / 2f) / scrollable);
         }
 
         // Characters without a name each count as their own group
