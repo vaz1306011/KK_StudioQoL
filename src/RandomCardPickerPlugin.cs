@@ -28,6 +28,9 @@ namespace RandomCardPicker
         internal static ConfigEntry<int> MostUsedLimit { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> SelectFemaleKey { get; private set; }
 
+        internal static ConfigEntry<KeyboardShortcut> HairColliderKey { get; private set; }
+        internal static ConfigEntry<string> HairColliderKeyword { get; private set; }
+
         private void Awake()
         {
             Logger = base.Logger;
@@ -51,6 +54,12 @@ namespace RandomCardPicker
 
             SelectFemaleKey = Config.Bind("Hotkeys", "Select female characters", new KeyboardShortcut(KeyCode.F, KeyCode.LeftControl, KeyCode.LeftShift),
                 "Selects the female characters in the scene that share a name. Press again to move on to the next name.");
+
+            HairColliderKey = Config.Bind("Hotkeys", "Free hair from colliders", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
+                "Stops the scene's colliders (see Collider name keyword) from affecting the hair of the selected characters (all characters when none is selected), including hair made from accessories. Fixes hair stuck to a j694 collider. Load the scene again to undo.");
+
+            HairColliderKeyword = Config.Bind("Hair", "Collider name keyword", "j694",
+                "Colliders whose item name contains this text (case insensitive) are removed from the hair.");
 
             SceneDurations.Load(System.IO.Path.Combine(Paths.CachePath, "KK_RandomCardPicker.durations.tsv"));
 
@@ -107,15 +116,28 @@ namespace RandomCardPicker
                 Logger.LogError(ex);
             }
 
-            if (!SelectFemaleKey.Value.IsDown()) return;
-
-            try
+            if (SelectFemaleKey.Value.IsDown())
             {
-                FemaleSelector.SelectNext();
+                try
+                {
+                    FemaleSelector.SelectNext();
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
             }
-            catch (System.Exception ex)
+
+            if (HairColliderKey.Value.IsDown())
             {
-                Logger.LogError(ex);
+                try
+                {
+                    HairColliders.Apply();
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
             }
         }
 

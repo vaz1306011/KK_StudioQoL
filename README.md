@@ -44,6 +44,13 @@ Koikatsu 的 CharaStudio 插件。在 [BrowserFolders](https://github.com/ManlyM
 - F1 設定 `Hotkeys > Select female characters` 可更改快捷鍵。
 - 選取後 workspace 會自動展開角色所在的上層物件，並捲動到該角色。
 
+## 解除頭髮吸附
+
+- 有些場景卡的 j694 Dynamic Bone Collider 會讓頭髮黏住不動，快捷鍵（預設 `Ctrl+J`）把 j694 從選取角色的頭髮骨骼上移除，沒有選取角色時處理所有角色。
+- 包含用配件做成的頭髮，衣服、胸部、長條物體等其他骨骼不會被動到。
+- 只改動 DynamicBone 的碰撞清單，重載場景或換髮型後會恢復。
+- F1 設定 `Hotkeys > Free hair from colliders` 可更改快捷鍵，`Hair > Collider name keyword` 可更改要移除的碰撞體名稱關鍵字，預設 `j694`。
+
 ## 需求
 
 - Koikatsu + BepInEx 5
