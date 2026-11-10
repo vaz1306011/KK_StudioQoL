@@ -29,7 +29,7 @@ namespace RandomCardPicker
         internal static ConfigEntry<KeyboardShortcut> SelectFemaleKey { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> HairColliderKey { get; private set; }
-        internal static ConfigEntry<string> HairColliderKeyword { get; private set; }
+        internal static ConfigEntry<string> HairColliderKeywords { get; private set; }
 
         private void Awake()
         {
@@ -56,10 +56,10 @@ namespace RandomCardPicker
                 "Selects the female characters in the scene that share a name. Press again to move on to the next name.");
 
             HairColliderKey = Config.Bind("Hotkeys", "Free hair from colliders", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
-                "Stops the scene's colliders (see Collider name keyword) from affecting the hair of the selected characters (all characters when none is selected), including hair made from accessories. Fixes hair stuck to a j694 collider. Load the scene again to undo.");
+                "Stops the scene's colliders (see Collider name keywords) from affecting the hair of the selected characters (all characters when none is selected), including hair made from accessories. Fixes hair stuck to a j694 collider. Load the scene again to undo.");
 
-            HairColliderKeyword = Config.Bind("Hair", "Collider name keyword", "j694",
-                "Colliders whose item name contains this text (case insensitive) are removed from the hair.");
+            HairColliderKeywords = Config.Bind("Hair", "Collider name keywords", "j694,DynamicBoneCollider",
+                "Comma separated. Colliders on scene items whose name contains any of these (case insensitive) are removed from the hair. Characters' own colliders are never touched.");
 
             SceneDurations.Load(System.IO.Path.Combine(Paths.CachePath, "KK_RandomCardPicker.durations.tsv"));
 

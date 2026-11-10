@@ -46,10 +46,10 @@ Koikatsu 的 CharaStudio 插件。在 [BrowserFolders](https://github.com/ManlyM
 
 ## 解除頭髮吸附
 
-- 有些場景卡的 j694 Dynamic Bone Collider 會讓頭髮黏住不動，快捷鍵（預設 `Ctrl+J`）把 j694 從選取角色的頭髮骨骼上移除，沒有選取角色時處理所有角色。
+- 有些場景卡的 j694 Dynamic Bone Collider 會讓頭髮黏住不動，快捷鍵（預設 `Ctrl+J`）把 j694（或名稱為 DynamicBoneCollider 的場景物件）從選取角色的頭髮骨骼上移除，沒有選取角色時處理所有角色。
 - 包含用配件做成的頭髮，衣服、胸部、長條物體等其他骨骼不會被動到。
 - 只改動 DynamicBone 的碰撞清單，重載場景或換髮型後會恢復。
-- F1 設定 `Hotkeys > Free hair from colliders` 可更改快捷鍵，`Hair > Collider name keyword` 可更改要移除的碰撞體名稱關鍵字，預設 `j694`。
+- F1 設定 `Hotkeys > Free hair from colliders` 可更改快捷鍵，`Hair > Collider name keywords` 可更改要移除的碰撞體名稱關鍵字（逗號分隔，不分大小寫），預設 `j694,DynamicBoneCollider`。只會處理場景物件上的碰撞體，角色自己的碰撞體不會動。
 
 ## 需求
 

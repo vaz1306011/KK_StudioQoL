@@ -21,10 +21,11 @@ namespace RandomCardPicker
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;
 
-            var keyword = RandomCardPickerPlugin.HairColliderKeyword.Value.Trim();
-            if (keyword.Length == 0) return;
+            var keyword = RandomCardPickerPlugin.HairColliderKeywords.Value;
+            var keywords = keyword.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
+            if (keywords.Length == 0) return;
 
-            var colliders = FindColliders(studio, keyword);
+            var colliders = FindColliders(studio, keywords);
             if (colliders.Count == 0)
             {
                 RandomCardPickerPlugin.Logger.LogMessage("No \"" + keyword + "\" collider found in the scene");
@@ -54,27 +55,20 @@ namespace RandomCardPicker
             RandomCardPickerPlugin.Logger.LogMessage(targets.Count + " character(s): removed \"" + keyword + "\" from " + bones + " hair bone(s) (" + removed + " links)");
         }
 
-        // Colliders belonging to a studio item whose name matches, plus any collider whose own object names match in case the item was renamed
-        private static HashSet<DynamicBoneCollider> FindColliders(Studio.Studio studio, string keyword)
+                private static HashSet<DynamicBoneCollider> FindColliders(Studio.Studio studio, string[] keywords)
         {
             var result = new HashSet<DynamicBoneCollider>();
 
+            // Only colliders on scene items, the characters' own colliders are never touched
             foreach (var item in studio.dicInfo.Values.OfType<OCIItem>())
             {
                 if (item.objectItem == null) continue;
-                if (!Matches(item.treeNodeObject != null ? item.treeNodeObject.textName : null, keyword)) continue;
-                foreach (var c in item.objectItem.GetComponentsInChildren<DynamicBoneCollider>(true))
-                    result.Add(c);
-            }
 
-            foreach (var c in Object.FindObjectsOfType<DynamicBoneCollider>())
-            {
-                if (result.Contains(c)) continue;
-                for (var t = c.transform; t != null; t = t.parent)
+                var itemMatches = Matches(item.treeNodeObject != null ? item.treeNodeObject.textName : null, keywords);
+                foreach (var c in item.objectItem.GetComponentsInChildren<DynamicBoneCollider>(true))
                 {
-                    if (!Matches(t.name, keyword)) continue;
-                    result.Add(c);
-                    break;
+                    if (itemMatches || Matches(c.name, keywords))
+                        result.Add(c);
                 }
             }
 
@@ -104,9 +98,9 @@ namespace RandomCardPicker
             return roots.SelectMany(r => r.GetComponentsInChildren<DynamicBone>(true)).Distinct();
         }
 
-        private static bool Matches(string text, string keyword)
+        private static bool Matches(string text, string[] keywords)
         {
-            return !string.IsNullOrEmpty(text) && text.IndexOf(keyword, System.StringComparison.OrdinalIgnoreCase) >= 0;
+            return !string.IsNullOrEmpty(text) && keywords.Any(k => text.IndexOf(k, System.StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private static bool IsTyping()
