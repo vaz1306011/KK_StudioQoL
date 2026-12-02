@@ -20,12 +20,16 @@ namespace StudioQoL
         // Files picked by Random per list, the last one is the card Random put on screen
         private static readonly Dictionary<string, List<string>> _history = new Dictionary<string, List<string>>();
 
-        private static string _scopeRoot;
-        private static string _lastPickedFolder;
+        /// <summary>Random state of one BrowserFolders tree, the character and scene lists each have their own.</summary>
+        private class TreeState
+        {
+            public string ScopeRoot;
+            public string LastPickedFolder;
+            // Tree nodes that were only expanded because Random jumped to a folder inside them
+            public readonly List<string> AutoExpanded = new List<string>();
+        }
 
-        // Tree nodes that were only expanded because Random jumped to a folder inside them
-        private static readonly List<string> _autoExpanded = new List<string>();
-        private static object _autoExpandedTree;
+        private static readonly Dictionary<object, TreeState> _states = new Dictionary<object, TreeState>();
 
         // Scan results per scope root, dropped whenever BrowserFolders refreshes so both stay in sync
         private static readonly Dictionary<string, List<string>> _fileCache = new Dictionary<string, List<string>>();
@@ -51,13 +55,34 @@ namespace StudioQoL
         /// </summary>
         public static string GetScopeRoot(object browser)
         {
-            var treeView = Traverse.Create(browser).Property("TreeView").GetValue();
-            if (treeView == null) return null;
+            return GetState(browser)?.ScopeRoot;
+        }
 
-            var current = Normalize(Traverse.Create(treeView).Property("CurrentFolder").GetValue<string>());
-            // Pressing Random again keeps the original scope, only a folder change by the user starts a new one
-            if (current != _lastPickedFolder || !Directory.Exists(_scopeRoot)) _scopeRoot = current;
-            return _scopeRoot;
+        /// <summary>
+        /// State of the browser's tree. While the user keeps pressing Random the current folder is the last pick and the
+        /// state carries on; once the user selects a folder themselves a new run starts from that folder, and the nodes
+        /// the previous run opened are left as they are.
+        /// </summary>
+        private static TreeState GetState(object browser)
+        {
+            var tree = Traverse.Create(browser).Property("TreeView").GetValue();
+            if (tree == null) return null;
+
+            TreeState state;
+            if (!_states.TryGetValue(tree, out state)) _states[tree] = state = new TreeState();
+
+            var current = Normalize(Traverse.Create(tree).Property("CurrentFolder").GetValue<string>());
+            if (current != state.LastPickedFolder)
+            {
+                state.ScopeRoot = current;
+                state.LastPickedFolder = null;
+                state.AutoExpanded.Clear();
+            }
+            else if (!Directory.Exists(state.ScopeRoot))
+            {
+                state.ScopeRoot = current;
+            }
+            return state;
         }
 
         /// <param name="browser">The BrowserFolders browser instance that owns the pressed button.</param>
@@ -67,15 +92,15 @@ namespace StudioQoL
         /// <param name="accept">Optional filter, files it rejects are skipped without counting as a try.</param>
         public static void Pick(object browser, string historyKey, string selectedFile, Func<string, bool> tryShow, Func<string, bool> accept = null)
         {
-            var scopeRoot = GetScopeRoot(browser);
-            if (scopeRoot == null) return;
+            var state = GetState(browser);
+            if (state == null) return;
 
-            CollapseAutoExpanded(browser);
             var folder = GetFolderProperty(browser);
+            var startFolder = folder.GetValue<string>();
 
             var selected = string.IsNullOrEmpty(selectedFile) ? null : Normalize(selectedFile);
             // Copy so tried files can be dropped without touching the cache
-            var candidates = GetFiles(scopeRoot).ToList();
+            var candidates = GetFiles(state.ScopeRoot).ToList();
 
             var tries = 0;
             while (tries < MaxTries && candidates.Count > 0)
@@ -94,13 +119,13 @@ namespace StudioQoL
                 // Not every png in a folder is a valid card, so the list may not contain it
                 if (tryShow(file))
                 {
-                    _lastPickedFolder = dir;
                     Remember(historyKey, file);
-                    ExpandToFolder(browser, dir);
-                    ScrollTreeToFolder(browser);
+                    Shown(browser, state, dir);
                     return;
                 }
             }
+
+            RestoreFolder(folder, startFolder);
         }
 
         /// <summary>Shows the pick before the current one again, dropping the current one from the history.</summary>
@@ -109,8 +134,11 @@ namespace StudioQoL
             List<string> picks;
             if (!_history.TryGetValue(historyKey, out picks)) return;
 
-            CollapseAutoExpanded(browser);
+            var state = GetState(browser);
+            if (state == null) return;
+
             var folder = GetFolderProperty(browser);
+            var startFolder = folder.GetValue<string>();
             // The last entry is the card on screen, the first one has nothing before it
             while (picks.Count > 1)
             {
@@ -123,12 +151,31 @@ namespace StudioQoL
 
                 if (tryShow(file))
                 {
-                    _lastPickedFolder = dir;
-                    ExpandToFolder(browser, dir);
-                    ScrollTreeToFolder(browser);
+                    Shown(browser, state, dir);
                     return;
                 }
             }
+
+            RestoreFolder(folder, startFolder);
+        }
+
+        /// <summary>
+        /// Nothing could be shown: go back to the folder the press started in, so a failed try neither leaves another
+        /// folder selected nor looks like a folder change by the user to the next press.
+        /// </summary>
+        private static void RestoreFolder(Traverse folder, string startFolder)
+        {
+            if (string.IsNullOrEmpty(startFolder)) return;
+            if (Normalize(folder.GetValue<string>()) != Normalize(startFolder)) folder.SetValue(startFolder);
+        }
+
+        /// <summary>A card in <paramref name="dir"/> is on screen: moves the tree from the previous pick to it.</summary>
+        private static void Shown(object browser, TreeState state, string dir)
+        {
+            state.LastPickedFolder = dir;
+            CollapseAutoExpanded(browser, state);
+            ExpandToFolder(browser, state, dir);
+            ScrollTreeToFolder(browser);
         }
 
         private static void Remember(string historyKey, string file)
@@ -146,27 +193,22 @@ namespace StudioQoL
         }
 
         /// <summary>
-        /// While the user keeps pressing Random, closes the nodes the previous pick opened so the tree goes back to
-        /// how the user left it. Once the user picks a folder themselves the nodes stay as they are.
+        /// Closes the nodes the previous pick of this run opened, so the tree goes back to how the user left it.
+        /// The state's list is cleared when a new run starts, so nodes from an earlier run are never touched.
         /// </summary>
-        private static void CollapseAutoExpanded(object browser)
+        private static void CollapseAutoExpanded(object browser, TreeState state)
         {
-            var tree = Traverse.Create(browser).Property("TreeView").GetValue();
-            var opened = GetOpenedNodes(tree);
-            var current = Traverse.Create(tree).Property("CurrentFolder").GetValue<string>();
-
-            if (opened != null && tree == _autoExpandedTree && !string.IsNullOrEmpty(current) && Normalize(current) == _lastPickedFolder)
-                foreach (var node in _autoExpanded) opened.Remove(node);
-
-            _autoExpanded.Clear();
-            _autoExpandedTree = tree;
+            var opened = GetOpenedNodes(Traverse.Create(browser).Property("TreeView").GetValue());
+            if (opened != null)
+                foreach (var node in state.AutoExpanded) opened.Remove(node);
+            state.AutoExpanded.Clear();
         }
 
         /// <summary>
         /// Opens the tree down to the picked folder the same way BrowserFolders does when it draws,
         /// remembering which nodes were closed before so the next Random press can close them again.
         /// </summary>
-        private static void ExpandToFolder(object browser, string dir)
+        private static void ExpandToFolder(object browser, TreeState state, string dir)
         {
             var treeView = Traverse.Create(browser).Property("TreeView");
             var opened = GetOpenedNodes(treeView.GetValue());
@@ -178,7 +220,7 @@ namespace StudioQoL
             // Favorite / History / Most Used are outside the tree
             while (node.Length > root.Length && node.StartsWith(root) && opened.Add(node))
             {
-                _autoExpanded.Add(node);
+                state.AutoExpanded.Add(node);
                 node = TreeNodePath(Path.GetDirectoryName(node.TrimEnd('/')));
             }
         }
