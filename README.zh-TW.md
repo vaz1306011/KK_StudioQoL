@@ -80,10 +80,19 @@ Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場�
 dotnet build src -c Release -p:GameDir="D:\Koikatsu"
 ```
 
-沒有指定遊戲目錄時改用 `lib` 裡的參考 DLL（用 [Refasmer](https://github.com/JetBrains/Refasmer) 從遊戲 DLL 產生，只有型別與成員簽章、不含程式碼）。
+沒有指定遊戲目錄時改用 `lib` 裡的參考 DLL（用 [Refasmer](https://github.com/JetBrains/Refasmer) 從遊戲 DLL 產生，只有型別與成員簽章、不含程式碼）。來源是未修改過的遊戲（原版 CharaStudio 的 `Assembly-CSharp.dll`，日期 2019-05-09），確保插件是對原版 API 編譯；重新產生時也請用未修改過的遊戲：
+
+```
+refasmer --omit-non-api-members=true -O lib <遊戲>/CharaStudio_Data/Managed/{Assembly-CSharp,Assembly-CSharp-firstpass,UnityEngine,UnityEngine.UI}.dll <遊戲>/BepInEx/core/{BepInEx,0Harmony}.dll
+```
 
 輸出 `src/bin/Release/net35/KK_StudioQoL.dll`，放進遊戲的 `BepInEx/plugins`。
 
 ## 發布
 
-`src/StudioQoLPlugin.cs` 的 `Version` 改好後推送同版本的 tag（例如 `v1.2.0`），GitHub Actions 會自動建置並發 release。annotated tag 的訊息會當作 release 說明，輕量 tag 則列出與上一個 tag 之間的 commit。
+`src/StudioQoLPlugin.cs` 的 `Version` 改好後推送同版本的 tag（例如 `v1.2.0`），GitHub Actions 會自動建置並發 release。annotated tag 的訊息會當作 release 說明，輕量 tag 則列出與上一個 tag 之間的 commit。git 預設會把 tag 訊息裡 `#` 開頭的行刪掉，要保留 Markdown 標題請加 `--cleanup=verbatim`：
+
+```
+git tag -a --cleanup=verbatim -F notes.md v1.2.0
+git push origin v1.2.0
+```
