@@ -108,7 +108,10 @@ namespace RandomCardPicker
             if (_pageRestoredFor == scene && !deleting) return;
             _pageRestoredFor = scene;
 
-            var page = SceneLoadScene.page;
+            // The game's SetPage clamps to the last page, e.g. after deleting the only card on it, so clamp here too
+            // or ApplyRestoredPage would never see the page match and keep reloading the thumbnails
+            var pageNum = Traverse.Create(scene).Field("pageNum").GetValue<int>();
+            var page = Mathf.Min(SceneLoadScene.page, pageNum - 1);
             if (page <= 0) return;
 
             _restoreScene = scene;
