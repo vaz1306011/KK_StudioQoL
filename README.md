@@ -55,7 +55,7 @@ Adds a **Random** button to the [BrowserFolders](https://github.com/ManlyMarco/I
 
 ## Scene load panel
 
-- Clicking outside the Load / Import / Delete panel or pressing Esc closes it, same as Cancel.
+- Clicking outside the Load / Import / Delete panel or pressing Esc closes it, same as Cancel. Clicking another thumbnail behind the panel selects that card instead.
 
 ## Select female characters
 

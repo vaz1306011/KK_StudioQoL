@@ -46,9 +46,20 @@ namespace StudioQoL
                     try
                     {
                         // Not interactable while a scene is loading, and left alone under the delete confirmation
-                        if ((group == null || group.interactable) && IsOnTop(scene)
-                            && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(0) && IsOutside(scene, canvas, parts)))
-                            traverse.Method("OnClickCancel").GetValue();
+                        if ((group == null || group.interactable) && IsOnTop(scene))
+                        {
+                            if (Input.GetKeyDown(KeyCode.Escape))
+                            {
+                                traverse.Method("OnClickCancel").GetValue();
+                            }
+                            else if (Input.GetMouseButtonDown(0) && IsOutside(scene, canvas, parts))
+                            {
+                                // The backdrop covers the thumbnails, a click on one of them selects it instead
+                                var thumbnail = ThumbnailUnderMouse(traverse);
+                                if (thumbnail >= 0) scene.OnClickThumbnail(thumbnail);
+                                else traverse.Method("OnClickCancel").GetValue();
+                            }
+                        }
                     }
                     catch (System.Exception ex)
                     {
@@ -62,6 +73,25 @@ namespace StudioQoL
             {
                 if (_watching == scene) _watching = null;
             }
+        }
+
+        /// <summary>The slot of the clickable thumbnail under the mouse, or -1.</summary>
+        private static int ThumbnailUnderMouse(Traverse traverse)
+        {
+            var thumbnails = traverse.Field("buttonThumbnail").GetValue<ThumbnailNode[]>();
+            if (thumbnails == null) return -1;
+
+            for (var i = 0; i < thumbnails.Length; i++)
+            {
+                var thumbnail = thumbnails[i];
+                if (thumbnail == null || !thumbnail.interactable || !thumbnail.gameObject.activeInHierarchy) continue;
+
+                var canvas = thumbnail.GetComponentInParent<Canvas>();
+                var camera = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                if (RectTransformUtility.RectangleContainsScreenPoint((RectTransform)thumbnail.transform, Input.mousePosition, camera))
+                    return i;
+            }
+            return -1;
         }
 
         /// <summary>Whether the load window isn't covered by the delete confirmation.</summary>

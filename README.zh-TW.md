@@ -55,7 +55,7 @@ Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場�
 
 ## 場景載入面板
 
-- 點 Load / Import / Delete 面板外面或按 Esc 就會關閉面板，等同按 Cancel。
+- 點 Load / Import / Delete 面板外面或按 Esc 就會關閉面板，等同按 Cancel。點面板後面的其他縮圖則直接改選那張。
 
 ## 選取女角
 
