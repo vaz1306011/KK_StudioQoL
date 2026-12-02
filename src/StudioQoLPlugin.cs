@@ -80,7 +80,7 @@ namespace StudioQoL
             }
 
             var harmony = new Harmony(Guid);
-            harmony.Patch(target, postfix: new HarmonyMethod(typeof(Hooks), nameof(Hooks.DrawButtonsPostfix)));
+            harmony.Patch(target, prefix: new HarmonyMethod(typeof(Hooks), nameof(Hooks.DrawButtonsPrefix)));
 
             // Called by the Refresh thumbnails button and when BrowserFolders notices folder changes
             harmony.PatchAll(typeof(SceneHooks));
@@ -417,13 +417,12 @@ namespace StudioQoL
 
         private static class Hooks
         {
-            // Parameter name must match the original method's parameter
-            internal static void DrawButtonsPostfix(object instance)
+            // Prefix so Random is the first button. Parameter name must match the original method's parameter
+            internal static void DrawButtonsPrefix(object instance)
             {
                 var picker = GetPicker(instance);
                 if (picker == null) return;
 
-                GUILayout.Space(1);
                 var count = instance.GetType().FullName == SceneFoldersType ? GetCountText(instance) : null;
                 if (GUILayout.Button(string.IsNullOrEmpty(count) ? "Random" : "Random  " + count))
                 {
@@ -437,6 +436,7 @@ namespace StudioQoL
                         Logger.LogError(ex);
                     }
                 }
+                GUILayout.Space(1);
             }
 
             internal static void RefreshPostfix()
