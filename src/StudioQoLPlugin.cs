@@ -6,24 +6,25 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
-    /// Adds a "Random" button to the BrowserFolders window in CharaStudio's character and scene lists.
-    /// The button selects a random card from the list currently shown (i.e. the folder selected in BrowserFolders)
-    /// but does not apply it, the user still presses Load / Import / Change themselves.
+    /// CharaStudio quality of life: Random button, scene durations, Favorite / History / Most Used folders
+    /// in BrowserFolders' card lists, and hotkeys for selecting female characters and freeing stuck hair.
     /// </summary>
-    [BepInPlugin(Guid, "Random Card Picker", Version)]
+    [BepInPlugin(Guid, "Studio QoL", Version)]
     [BepInDependency(BrowserFoldersGuid)]
+    // The old DLL left in plugins would patch everything twice, BepInEx skips this plugin and logs why instead
+    [BepInIncompatibility(OldGuid)]
     [BepInProcess("CharaStudio")]
-    public class RandomCardPickerPlugin : BaseUnityPlugin
+    public class StudioQoLPlugin : BaseUnityPlugin
     {
-        public const string Guid = "vaz1306011.KK_RandomCardPicker";
+        public const string Guid = "vaz1306011.KK_StudioQoL";
         public const string Version = "1.1.0";
         private const string BrowserFoldersGuid = "marco.FolderBrowser";
 
         internal static new ManualLogSource Logger { get; private set; }
-        internal static RandomCardPickerPlugin Instance { get; private set; }
+        internal static StudioQoLPlugin Instance { get; private set; }
         internal static ConfigEntry<float> RandomMinDuration { get; private set; }
         internal static ConfigEntry<float> ListMinDuration { get; private set; }
         internal static ConfigEntry<int> HistoryLimit { get; private set; }
@@ -38,6 +39,8 @@ namespace RandomCardPicker
         {
             Logger = base.Logger;
             Instance = this;
+
+            MigrateFromOldName();
 
             HistoryLimit = Config.Bind("History", "Maximum cards per type", 50,
                 new ConfigDescription("How many recently used scene / female / male cards the History folder keeps, the oldest are deleted. Set to 0 to keep all.",
@@ -67,7 +70,7 @@ namespace RandomCardPicker
             HairColliderKeywords = Config.Bind("Hair", "Collider name keywords", "j694,DynamicBoneCollider",
                 "Comma separated. Colliders on scene items whose name contains any of these (case insensitive) are removed from the hair. Characters' own colliders are never touched.");
 
-            SceneDurations.Load(System.IO.Path.Combine(Paths.CachePath, "KK_RandomCardPicker.durations.tsv"));
+            SceneDurations.Load(System.IO.Path.Combine(Paths.CachePath, "KK_StudioQoL.durations.tsv"));
 
             var target = AccessTools.Method("BrowserFolders.BaseFolderBrowser:DrawBaseControlButtons");
             if (target == null)
@@ -96,6 +99,41 @@ namespace RandomCardPicker
                 harmony.Patch(refresh, postfix: new HarmonyMethod(typeof(Hooks), nameof(Hooks.RefreshPostfix)));
             else
                 Logger.LogWarning("BrowserFolders.FolderTreeView.ResetTreeCache not found, the card list will not refresh with BrowserFolders");
+        }
+
+        private const string OldGuid = "vaz1306011.KK_RandomCardPicker";
+        private const string OldCachePrefix = "KK_RandomCardPicker.";
+        private const string CachePrefix = "KK_StudioQoL.";
+
+        /// <summary>
+        /// The plugin used to be KK_RandomCardPicker: moves its config and cache files to the new names once,
+        /// so settings, scene durations, usage counts and copy links carry over.
+        /// </summary>
+        private void MigrateFromOldName()
+        {
+            try
+            {
+                // The config file isn't written until the first Bind, so it can still be replaced and reloaded here
+                var oldConfig = System.IO.Path.Combine(Paths.ConfigPath, OldGuid + ".cfg");
+                if (System.IO.File.Exists(oldConfig) && !System.IO.File.Exists(Config.ConfigFilePath))
+                {
+                    System.IO.File.Move(oldConfig, Config.ConfigFilePath);
+                    Config.Reload();
+                    Logger.LogInfo("Moved settings from " + oldConfig);
+                }
+
+                foreach (var name in new[] { "durations.tsv", "usage.tsv", "links.tsv" })
+                {
+                    var oldPath = System.IO.Path.Combine(Paths.CachePath, OldCachePrefix + name);
+                    var newPath = System.IO.Path.Combine(Paths.CachePath, CachePrefix + name);
+                    if (System.IO.File.Exists(oldPath) && !System.IO.File.Exists(newPath))
+                        System.IO.File.Move(oldPath, newPath);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError("Failed to move files from KK_RandomCardPicker: " + ex);
+            }
         }
 
         private void LateUpdate()

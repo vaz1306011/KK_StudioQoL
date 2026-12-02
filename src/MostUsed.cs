@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// A "Most Used" entry below History in the BrowserFolders tree. It is a real folder under UserData/MostUsed that
@@ -28,7 +28,7 @@ namespace RandomCardPicker
 
         private static string CacheFile
         {
-            get { return Path.Combine(Paths.CachePath, "KK_RandomCardPicker.usage.tsv"); }
+            get { return Path.Combine(Paths.CachePath, "KK_StudioQoL.usage.tsv"); }
         }
 
         internal static string GetFolder(string kind)
@@ -57,14 +57,14 @@ namespace RandomCardPicker
             }
             catch (Exception ex)
             {
-                RandomCardPickerPlugin.Logger.LogError(ex);
+                StudioQoLPlugin.Logger.LogError(ex);
             }
         }
 
         /// <param name="usedName">Card just used, the only one that can newly enter the ranking, so its file is the one to copy.</param>
         private static void Rebuild(string kind, Dictionary<string, Entry> entries, string usedName, string usedFile)
         {
-            var limit = RandomCardPickerPlugin.MostUsedLimit.Value;
+            var limit = StudioQoLPlugin.MostUsedLimit.Value;
             var ranking = entries.OrderByDescending(x => x.Value.Count).ThenByDescending(x => x.Value.LastUsed).Select(x => x.Key).ToList();
             if (limit > 0 && ranking.Count > limit) ranking.RemoveRange(limit, ranking.Count - limit);
 

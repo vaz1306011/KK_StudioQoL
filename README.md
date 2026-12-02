@@ -1,6 +1,14 @@
-# KK_RandomCardPicker
+# KK_StudioQoL
 
-Koikatsu 的 CharaStudio 插件。在 [BrowserFolders](https://github.com/ManlyMarco/Illusion_BrowserFolders) 的資料夾視窗加一顆 **Random** 按鈕，從目前選取的資料夾隨機挑一張卡：
+Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場景時長、最愛 / 歷史 / 最常使用資料夾，以及選取女角、解除頭髮吸附等快捷鍵。
+
+## 從 KK_RandomCardPicker 升級
+
+本插件原名 KK_RandomCardPicker。升級時請刪除 `BepInEx/plugins` 裡舊的 `KK_RandomCardPicker.dll`（兩個同時存在時新版不會載入，log 會顯示原因）。第一次啟動時會自動把舊的設定檔（`BepInEx/config/vaz1306011.KK_RandomCardPicker.cfg`）和 `BepInEx/cache/KK_RandomCardPicker.*.tsv` 快取改成新名稱，設定、場景時長、使用次數與副本對照都會保留。
+
+## 隨機選卡
+
+在 [BrowserFolders](https://github.com/ManlyMarco/Illusion_BrowserFolders) 的資料夾視窗加一顆 **Random** 按鈕，從目前選取的資料夾隨機挑一張卡：
 
 - **角色卡**：隨機選中一張，可繼續按 Random 換卡，滿意後自己按 Load / Change 套用。
 - **場景卡**：隨機選中一張並跳出 Load / Import / Delete 面板，不喜歡可繼續按 Random。
@@ -13,7 +21,7 @@ Koikatsu 的 CharaStudio 插件。在 [BrowserFolders](https://github.com/ManlyM
 - F1 設定 `Scene > Random minimum duration (seconds)`：Random 只挑時長不小於此值的場景，0 為不限。
 - F1 設定 `Scene > List minimum duration (seconds)`：載入清單只列出時長不小於此值的場景，0 為不限，重新整理清單後生效（重開清單或按 Refresh thumbnails）。
 - Random 按鈕上顯示「符合條件張數/範圍內總張數」，背景掃描中會帶 `...`。
-- 掃描結果存在 `BepInEx/cache/KK_RandomCardPicker.durations.tsv`，第一次掃描整個資料夾需要一些時間，之後只會讀新增或修改過的卡。
+- 掃描結果存在 `BepInEx/cache/KK_StudioQoL.durations.tsv`，第一次掃描整個資料夾需要一些時間，之後只會讀新增或修改過的卡。
 
 ## 最愛
 
@@ -33,7 +41,7 @@ Koikatsu 的 CharaStudio 插件。在 [BrowserFolders](https://github.com/ManlyM
 ## 最常使用
 
 - 資料夾樹的 **Most Used** 節點在 History 下方，依使用次數由多到少列出卡片，次數相同的最近用過的在前。
-- 使用次數的算法與 History 相同（Load / Import / Change 各算一次），以檔名為單位，存在 `BepInEx/cache/KK_RandomCardPicker.usage.tsv`。不同資料夾裡同檔名的卡會合併計算。
+- 使用次數的算法與 History 相同（Load / Import / Change 各算一次），以檔名為單位，存在 `BepInEx/cache/KK_StudioQoL.usage.tsv`。不同資料夾裡同檔名的卡會合併計算。
 - 卡片複製到 `UserData/MostUsed/<scene|female|male>`，用修改時間表示名次，清單依日期排序時次數多的在最上面，角色清單進入時會自動切成依時間排序。
 - F1 設定 `History > Maximum most used cards per type`：每種類型最多保留幾張，預設 50，0 為不限。
 
@@ -41,7 +49,7 @@ Koikatsu 的 CharaStudio 插件。在 [BrowserFolders](https://github.com/ManlyM
 
 - Favorite / History / Most Used 裡的卡片是副本，但會記住原檔位置：原檔被修改（例如在 Maker 覆蓋存檔）後，下次開啟清單或從這些資料夾載入時會自動用原檔更新副本，副本的修改時間（排序用）不變。
 - 在 History / Most Used 裡點星星加入最愛，或從 Favorite 載入卡片寫入歷史時，記錄的都是原本那張卡。
-- 原檔被刪除或移動時保留現有副本。對照表存在 `BepInEx/cache/KK_RandomCardPicker.links.tsv`，此功能加入前就存在的副本沒有對照，不會同步。
+- 原檔被刪除或移動時保留現有副本。對照表存在 `BepInEx/cache/KK_StudioQoL.links.tsv`，此功能加入前就存在的副本沒有對照，不會同步。
 
 ## 選取女角
 
@@ -70,4 +78,4 @@ Koikatsu 的 CharaStudio 插件。在 [BrowserFolders](https://github.com/ManlyM
 dotnet build src -c Release -p:GameDir="D:\Koikatsu"
 ```
 
-輸出 `src/bin/Release/net35/KK_RandomCardPicker.dll`，放進遊戲的 `BepInEx/plugins`。
+輸出 `src/bin/Release/net35/KK_StudioQoL.dll`，放進遊戲的 `BepInEx/plugins`。

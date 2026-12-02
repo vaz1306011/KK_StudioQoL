@@ -4,7 +4,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// A "Favorite" entry above the top folder of the BrowserFolders tree (same level as scene / female / male),
@@ -15,7 +15,7 @@ namespace RandomCardPicker
     internal static class Favorites
     {
         private const string FolderName = "Favorite";
-        private const string StarName = "RandomCardPicker_Star";
+        private const string StarName = "StudioQoL_Star";
 
         // Favorite cards unstarred while still shown in the list
         private static readonly System.Collections.Generic.Dictionary<string, byte[]> _removed = new System.Collections.Generic.Dictionary<string, byte[]>();
@@ -98,7 +98,7 @@ namespace RandomCardPicker
                     }
                     catch (System.Exception ex)
                     {
-                        RandomCardPickerPlugin.Logger.LogError(ex);
+                        StudioQoLPlugin.Logger.LogError(ex);
                     }
                 });
                 star = go.transform;

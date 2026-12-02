@@ -3,7 +3,7 @@ using System.Linq;
 using Studio;
 using UnityEngine;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// Stops the scene items' Dynamic Bone Colliders whose name matches the configured keywords (j694 by default) from affecting the hair of the selected characters (all characters when none is selected),
@@ -14,19 +14,19 @@ namespace RandomCardPicker
     {
         public static void Apply()
         {
-            if (RandomCardPickerPlugin.IsTyping()) return;
+            if (StudioQoLPlugin.IsTyping()) return;
 
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;
 
-            var keyword = RandomCardPickerPlugin.HairColliderKeywords.Value;
+            var keyword = StudioQoLPlugin.HairColliderKeywords.Value;
             var keywords = keyword.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
             if (keywords.Length == 0) return;
 
             var colliders = FindColliders(studio, keywords);
             if (colliders.Count == 0)
             {
-                RandomCardPickerPlugin.Logger.LogMessage("No \"" + keyword + "\" collider found in the scene");
+                StudioQoLPlugin.Logger.LogMessage("No \"" + keyword + "\" collider found in the scene");
                 return;
             }
 
@@ -52,18 +52,18 @@ namespace RandomCardPicker
                 }
             }
 
-            RandomCardPickerPlugin.Logger.LogMessage(targets.Count + " character(s): removed \"" + keyword + "\" from " + bones + " hair bone(s) (" + removed + " links)");
+            StudioQoLPlugin.Logger.LogMessage(targets.Count + " character(s): removed \"" + keyword + "\" from " + bones + " hair bone(s) (" + removed + " links)");
         }
 
         /// <summary>Debug: writes the selected characters' own colliders and the settings of their hair bones to the BepInEx log.</summary>
         public static void Dump()
         {
-            if (RandomCardPickerPlugin.IsTyping()) return;
+            if (StudioQoLPlugin.IsTyping()) return;
 
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;
 
-            var log = RandomCardPickerPlugin.Logger;
+            var log = StudioQoLPlugin.Logger;
             var selected = new HashSet<TreeNodeObject>(studio.treeNodeCtrl.selectNodes);
             var targets = studio.dicInfo.Values.OfType<OCIChar>().Where(x => selected.Contains(x.treeNodeObject)).ToList();
             if (targets.Count == 0)
@@ -92,7 +92,7 @@ namespace RandomCardPicker
                 }
             }
 
-            RandomCardPickerPlugin.Logger.LogMessage("Dumped " + targets.Count + " character(s) to the log");
+            StudioQoLPlugin.Logger.LogMessage("Dumped " + targets.Count + " character(s) to the log");
         }
 
         private static string GetPath(Transform t, Transform stop)

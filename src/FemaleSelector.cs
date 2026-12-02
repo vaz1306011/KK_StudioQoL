@@ -5,7 +5,7 @@ using Studio;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// Selects the female characters in the scene, grouped by name: every character sharing a name is selected together,
@@ -24,7 +24,7 @@ namespace RandomCardPicker
 
         public static void SelectNext()
         {
-            if (RandomCardPickerPlugin.IsTyping()) return;
+            if (StudioQoLPlugin.IsTyping()) return;
 
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;

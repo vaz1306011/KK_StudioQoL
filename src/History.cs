@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// A "History" entry next to Favorite in the BrowserFolders tree. It is a real folder under UserData/History that
@@ -48,7 +48,7 @@ namespace RandomCardPicker
             }
             catch (Exception ex)
             {
-                RandomCardPickerPlugin.Logger.LogError(ex);
+                StudioQoLPlugin.Logger.LogError(ex);
             }
 
             MostUsed.Record(kind, CardLinks.Resolve(file));
@@ -56,7 +56,7 @@ namespace RandomCardPicker
 
         private static void Trim(string folder)
         {
-            var max = RandomCardPickerPlugin.HistoryLimit.Value;
+            var max = StudioQoLPlugin.HistoryLimit.Value;
             if (max <= 0) return;
 
             var old = new DirectoryInfo(folder).GetFiles("*.png")

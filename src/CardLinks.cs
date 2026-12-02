@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// Remembers which original card each copy in Favorite / History / Most Used came from, so the copies act as
@@ -27,7 +27,7 @@ namespace RandomCardPicker
 
         private static string CacheFile
         {
-            get { return Path.Combine(Paths.CachePath, "KK_RandomCardPicker.links.tsv"); }
+            get { return Path.Combine(Paths.CachePath, "KK_StudioQoL.links.tsv"); }
         }
 
         /// <summary>The original card when <paramref name="file"/> is a linked copy, otherwise the file itself.</summary>
@@ -108,7 +108,7 @@ namespace RandomCardPicker
             }
             catch (Exception ex)
             {
-                RandomCardPickerPlugin.Logger.LogWarning($"Failed to update {link.Copy} from {link.Original}: {ex.Message}");
+                StudioQoLPlugin.Logger.LogWarning($"Failed to update {link.Copy} from {link.Original}: {ex.Message}");
                 return false;
             }
         }
@@ -146,7 +146,7 @@ namespace RandomCardPicker
             }
             catch (Exception ex)
             {
-                RandomCardPickerPlugin.Logger.LogError(ex);
+                StudioQoLPlugin.Logger.LogError(ex);
             }
         }
     }
