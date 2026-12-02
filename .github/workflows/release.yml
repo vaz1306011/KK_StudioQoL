@@ -1,0 +1,55 @@
+name: Release
+
+# 推送 v 開頭的 tag（例如 v1.2.0）時自動建置並發 release
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # checkout 只會拿到輕量的 tag 參照，重新抓一次才讀得到 annotated tag 的訊息
+      - name: Fetch tags
+        run: git fetch --force --tags origin
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Check version
+        run: |
+          version=$(grep -oP 'Version = "\K[^"]+' src/StudioQoLPlugin.cs)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME 與 StudioQoLPlugin.Version ($version) 不一致"
+            exit 1
+          fi
+
+      - name: Build
+        run: dotnet build src/KK_StudioQoL.csproj -c Release -o out
+
+      # annotated tag 的訊息當作 release 說明；輕量 tag 則列出與上一個 tag 之間的 commit
+      - name: Release notes
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [ "$(git cat-file -t "$tag")" = "tag" ]; then
+            git tag -l --format='%(contents)' "$tag" > notes.md
+          else
+            prev=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)
+            git log --no-merges --format='- %s' ${prev:+"$prev.."}"$tag" > notes.md
+          fi
+          printf '\n安裝：把 `KK_StudioQoL.dll` 放進遊戲的 `BepInEx/plugins`。\n' >> notes.md
+          cat notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/KK_StudioQoL.dll --title "$GITHUB_REF_NAME" --notes-file notes.md
