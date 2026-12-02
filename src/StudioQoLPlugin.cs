@@ -88,6 +88,8 @@ namespace StudioQoL
             harmony.PatchAll(typeof(SceneUseHooks));
             harmony.PatchAll(typeof(CharaUseHooks));
 
+            harmony.Patch(target, prefix: new HarmonyMethod(typeof(FolderTreeButtons), nameof(FolderTreeButtons.DrawButtonsPrefix)) { priority = Priority.Low });
+
             var row = AccessTools.Method("BrowserFolders.FolderTreeView:DisplayObjectTreeHelper");
             if (row != null)
                 harmony.Patch(row, prefix: new HarmonyMethod(typeof(Favorites), nameof(Favorites.DrawTreeRowPrefix)));
