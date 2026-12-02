@@ -72,10 +72,16 @@ Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場�
 
 ## 編譯
 
-編譯時需要遊戲目錄來引用 DLL，把 `src/GameDir.props.example` 複製成 `src/GameDir.props` 並改成自己的遊戲路徑（不進版控）。也可以設定環境變數 `KK_GAME_DIR`，或用 `-p:GameDir=` 指定：
+預設從遊戲目錄引用 DLL，把 `src/GameDir.props.example` 複製成 `src/GameDir.props` 並改成自己的遊戲路徑（不進版控）。也可以設定環境變數 `KK_GAME_DIR`，或用 `-p:GameDir=` 指定：
 
 ```
 dotnet build src -c Release -p:GameDir="D:\Koikatsu"
 ```
 
+沒有指定遊戲目錄時改用 `lib` 裡的參考 DLL（用 [Refasmer](https://github.com/JetBrains/Refasmer) 從遊戲 DLL 產生，只有型別與成員簽章、不含程式碼）。
+
 輸出 `src/bin/Release/net35/KK_StudioQoL.dll`，放進遊戲的 `BepInEx/plugins`。
+
+## 發布
+
+`src/StudioQoLPlugin.cs` 的 `Version` 改好後推送同版本的 tag（例如 `v1.2.0`），GitHub Actions 會自動建置並發 release。annotated tag 的訊息會當作 release 說明，輕量 tag 則列出與上一個 tag 之間的 commit。
