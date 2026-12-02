@@ -72,6 +72,15 @@ namespace RandomCardPicker
             }
         }
 
+        /// <summary>Drops the cached duration, for a file rewritten without changing its write time.</summary>
+        public static void Forget(string path)
+        {
+            lock (_cache)
+            {
+                if (_cache.Remove(SubfolderPicker.Normalize(path))) _dirty = true;
+            }
+        }
+
         /// <summary>
         /// Duration in seconds, 0 when the card has no Timeline data, null when unknown.
         /// Files that are not cached are only read when allowRead is set.

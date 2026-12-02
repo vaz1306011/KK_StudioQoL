@@ -164,6 +164,14 @@ namespace RandomCardPicker
 
         private static class SceneHooks
         {
+            // Before the list reads the cards, so Favorite / History / Most Used show the current version
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(Studio.SceneLoadScene), "InitInfo")]
+            internal static void InitInfoPrefix()
+            {
+                SyncLinks();
+            }
+
             [HarmonyPostfix]
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "InitInfo")]
             internal static void InitInfoPostfix(Studio.SceneLoadScene __instance)
@@ -254,8 +262,27 @@ namespace RandomCardPicker
             }
         }
 
+        private static void SyncLinks()
+        {
+            try
+            {
+                CardLinks.SyncAll();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+        }
+
         private static class CharaHooks
         {
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(Studio.CharaList), "InitCharaList")]
+            internal static void InitCharaListPrefix()
+            {
+                SyncLinks();
+            }
+
             // Hovering a name previews that card without selecting it; the game calls this again for the selected card when the mouse leaves
             [HarmonyPostfix]
             [HarmonyPatch(typeof(Studio.CharaList), "LoadCharaImage")]

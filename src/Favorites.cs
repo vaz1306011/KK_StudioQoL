@@ -156,11 +156,15 @@ namespace RandomCardPicker
             if (File.Exists(target))
             {
                 File.Delete(target);
+                CardLinks.Remove(target);
             }
             else
             {
+                // Starred from a History / Most Used copy: point at the card it came from
+                var source = CardLinks.Resolve(file);
                 Directory.CreateDirectory(folder);
-                File.Copy(file, target);
+                File.Copy(source, target);
+                CardLinks.Set(target, source);
             }
 
             SubfolderPicker.InvalidateCache();

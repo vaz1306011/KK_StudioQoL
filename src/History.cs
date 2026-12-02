@@ -26,12 +26,20 @@ namespace RandomCardPicker
             {
                 if (string.IsNullOrEmpty(file) || !File.Exists(file)) return;
 
+                // Used from a Favorite / History / Most Used copy: bring it up to date before the game loads it,
+                // and record the card it came from
+                CardLinks.Sync(file);
+                file = CardLinks.Resolve(file);
+
                 var folder = GetFolder(kind);
                 Directory.CreateDirectory(folder);
 
                 var target = Path.Combine(folder, Path.GetFileName(file));
                 if (SubfolderPicker.Normalize(target) != SubfolderPicker.Normalize(file))
+                {
                     File.Copy(file, target, true);
+                    CardLinks.Set(target, file);
+                }
                 File.SetLastWriteTime(target, DateTime.Now);
 
                 Trim(folder);
@@ -43,7 +51,7 @@ namespace RandomCardPicker
                 RandomCardPickerPlugin.Logger.LogError(ex);
             }
 
-            MostUsed.Record(kind, file);
+            MostUsed.Record(kind, CardLinks.Resolve(file));
         }
 
         private static void Trim(string folder)
@@ -54,7 +62,11 @@ namespace RandomCardPicker
             var old = new DirectoryInfo(folder).GetFiles("*.png")
                 .OrderByDescending(x => x.LastWriteTime)
                 .Skip(max);
-            foreach (var file in old) file.Delete();
+            foreach (var file in old)
+            {
+                file.Delete();
+                CardLinks.Remove(file.FullName);
+            }
         }
     }
 }

@@ -73,7 +73,9 @@ namespace RandomCardPicker
 
             foreach (var file in new DirectoryInfo(folder).GetFiles("*.png"))
             {
-                if (!ranking.Contains(file.Name, StringComparer.OrdinalIgnoreCase)) file.Delete();
+                if (ranking.Contains(file.Name, StringComparer.OrdinalIgnoreCase)) continue;
+                file.Delete();
+                CardLinks.Remove(file.FullName);
             }
 
             // Older write time for lower ranks, far in the past so it never mixes up with real dates
@@ -85,6 +87,7 @@ namespace RandomCardPicker
                 {
                     if (!string.Equals(ranking[i], usedName, StringComparison.OrdinalIgnoreCase)) continue;
                     File.Copy(usedFile, target);
+                    CardLinks.Set(target, usedFile);
                 }
                 File.SetLastWriteTime(target, top.AddMinutes(ranking.Count - i));
             }

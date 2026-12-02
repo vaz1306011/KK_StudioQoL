@@ -37,6 +37,12 @@ Koikatsu 的 CharaStudio 插件。在 [BrowserFolders](https://github.com/ManlyM
 - 卡片複製到 `UserData/MostUsed/<scene|female|male>`，用修改時間表示名次，清單依日期排序時次數多的在最上面，角色清單進入時會自動切成依時間排序。
 - F1 設定 `History > Maximum most used cards per type`：每種類型最多保留幾張，預設 50，0 為不限。
 
+## 與原檔同步
+
+- Favorite / History / Most Used 裡的卡片是副本，但會記住原檔位置：原檔被修改（例如在 Maker 覆蓋存檔）後，下次開啟清單或從這些資料夾載入時會自動用原檔更新副本，副本的修改時間（排序用）不變。
+- 在 History / Most Used 裡點星星加入最愛，或從 Favorite 載入卡片寫入歷史時，記錄的都是原本那張卡。
+- 原檔被刪除或移動時保留現有副本。對照表存在 `BepInEx/cache/KK_RandomCardPicker.links.tsv`，此功能加入前就存在的副本沒有對照，不會同步。
+
 ## 選取女角
 
 - 快捷鍵（預設 `Ctrl+Shift+F`）選取目前場景中的女性角色，同名的角色會一起選取。
