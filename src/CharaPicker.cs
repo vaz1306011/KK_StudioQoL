@@ -4,7 +4,7 @@ using Studio;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     internal static class CharaPicker
     {

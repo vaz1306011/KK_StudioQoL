@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// Background read of the Timeline duration of every scene card under a folder, so the number of cards
@@ -36,7 +36,7 @@ namespace RandomCardPicker
 
             Cancel();
             scan = _current = new SceneScan { Root = root };
-            var thread = new Thread(scan.Run) { IsBackground = true, Name = "RandomCardPicker scene scan" };
+            var thread = new Thread(scan.Run) { IsBackground = true, Name = "StudioQoL scene scan" };
             thread.Priority = ThreadPriority.BelowNormal;
             thread.Start();
             return scan;
@@ -71,7 +71,7 @@ namespace RandomCardPicker
             }
             catch (Exception ex)
             {
-                RandomCardPickerPlugin.Logger.LogWarning("Scene duration scan failed: " + ex.Message);
+                StudioQoLPlugin.Logger.LogWarning("Scene duration scan failed: " + ex.Message);
             }
             finally
             {

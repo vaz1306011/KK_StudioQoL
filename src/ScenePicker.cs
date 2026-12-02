@@ -5,14 +5,14 @@ using Studio;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     internal static class ScenePicker
     {
         private const int ThumbnailsPerPage = 12;
         // Cards that were never read need their file opened to know the duration, don't freeze the game on a huge folder
         private const int MaxReadsPerPick = 50;
-        private const string DurationLabelName = "RandomCardPicker_Duration";
+        private const string DurationLabelName = "StudioQoL_Duration";
 
         private const string HistoryKey = "scene";
 
@@ -34,7 +34,7 @@ namespace RandomCardPicker
                 traverse.Method("SetPage", new[] { typeof(int) }, new object[] { index / ThumbnailsPerPage }).GetValue();
                 scene.OnClickThumbnail(index % ThumbnailsPerPage);
 
-                RandomCardPickerPlugin.Instance.StartCoroutine(KeepPage(scene, index));
+                StudioQoLPlugin.Instance.StartCoroutine(KeepPage(scene, index));
                 return true;
             };
 
@@ -149,7 +149,7 @@ namespace RandomCardPicker
         /// <summary>Cards shorter than the list minimum are not in the list, so they can't be picked either.</summary>
         private static float GetMinDuration()
         {
-            return Mathf.Max(RandomCardPickerPlugin.RandomMinDuration.Value, RandomCardPickerPlugin.ListMinDuration.Value);
+            return Mathf.Max(StudioQoLPlugin.RandomMinDuration.Value, StudioQoLPlugin.ListMinDuration.Value);
         }
 
         /// <summary>Text next to the Random button: cards matching the minimum duration / all cards in the folder.</summary>
@@ -203,7 +203,7 @@ namespace RandomCardPicker
         /// <summary>Drops cards shorter than the list minimum from the load list, then rebuilds its page buttons.</summary>
         public static void FilterList(SceneLoadScene scene)
         {
-            var minDuration = RandomCardPickerPlugin.ListMinDuration.Value;
+            var minDuration = StudioQoLPlugin.ListMinDuration.Value;
             if (minDuration <= 0f) return;
 
             var traverse = Traverse.Create(scene);

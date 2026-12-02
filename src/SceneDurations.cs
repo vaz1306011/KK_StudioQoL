@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// Reads the Timeline plugin's duration from scene cards without loading them.
@@ -118,7 +118,7 @@ namespace RandomCardPicker
             }
             catch (Exception ex)
             {
-                RandomCardPickerPlugin.Logger.LogWarning($"Failed to read duration of {path}: {ex.Message}");
+                StudioQoLPlugin.Logger.LogWarning($"Failed to read duration of {path}: {ex.Message}");
                 return null;
             }
 

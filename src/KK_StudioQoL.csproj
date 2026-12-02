@@ -5,8 +5,8 @@
 
   <PropertyGroup>
     <TargetFramework>net35</TargetFramework>
-    <AssemblyName>KK_RandomCardPicker</AssemblyName>
-    <RootNamespace>RandomCardPicker</RootNamespace>
+    <AssemblyName>KK_StudioQoL</AssemblyName>
+    <RootNamespace>StudioQoL</RootNamespace>
     <LangVersion>latest</LangVersion>
     <DebugType>embedded</DebugType>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>

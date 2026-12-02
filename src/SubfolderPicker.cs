@@ -5,7 +5,7 @@ using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 
-namespace RandomCardPicker
+namespace StudioQoL
 {
     /// <summary>
     /// Picks a random card from the selected BrowserFolders folder and all of its subfolders.
