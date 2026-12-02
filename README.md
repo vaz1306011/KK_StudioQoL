@@ -1,87 +1,89 @@
 # KK_StudioQoL
 
-Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場景時長、最愛 / 歷史 / 最常使用資料夾，以及選取女角、解除頭髮吸附等快捷鍵。
+[繁體中文](README.zh-TW.md)
 
-## 從 KK_RandomCardPicker 升級
+A collection of quality-of-life features for Koikatsu CharaStudio: random card picking in the card lists, scene durations, Favorite / History / Most Used folders, and hotkeys for selecting female characters and freeing hair from colliders.
 
-本插件原名 KK_RandomCardPicker。升級時請刪除 `BepInEx/plugins` 裡舊的 `KK_RandomCardPicker.dll`（兩個同時存在時新版不會載入，log 會顯示原因）。第一次啟動時會自動把舊的設定檔（`BepInEx/config/vaz1306011.KK_RandomCardPicker.cfg`）和 `BepInEx/cache/KK_RandomCardPicker.*.tsv` 快取改成新名稱，設定、場景時長、使用次數與副本對照都會保留。
+## Upgrading from KK_RandomCardPicker
 
-## 隨機選卡
+This plugin used to be called KK_RandomCardPicker. When upgrading, delete the old `KK_RandomCardPicker.dll` from `BepInEx/plugins` (if both are present the new version will not load, and the log says why). On first launch the old config file (`BepInEx/config/vaz1306011.KK_RandomCardPicker.cfg`) and the `BepInEx/cache/KK_RandomCardPicker.*.tsv` caches are renamed automatically, so your settings, scene durations, usage counts and copy links are kept.
 
-在 [BrowserFolders](https://github.com/ManlyMarco/Illusion_BrowserFolders) 的資料夾視窗加一顆 **Random** 按鈕，從目前選取的資料夾隨機挑一張卡：
+## Random card
 
-- **角色卡**：隨機選中一張，可繼續按 Random 換卡，滿意後自己按 Load / Change 套用。
-- **場景卡**：隨機選中一張並跳出 Load / Import / Delete 面板，不喜歡可繼續按 Random。
-- **右鍵 Random**：回到上一次 Random 抽到的卡（角色卡與場景卡各自記錄，最多 100 筆）。
+Adds a **Random** button to the [BrowserFolders](https://github.com/ManlyMarco/Illusion_BrowserFolders) folder window that picks a random card from the selected folder:
 
-## 場景時長
+- **Character cards**: selects a random card. Keep pressing Random to pick another one, then press Load / Change yourself when you like it.
+- **Scene cards**: selects a random card and opens the Load / Import / Delete panel. Keep pressing Random if you don't like it.
+- **Right-click Random**: goes back to the card the previous Random press picked (character and scene cards are tracked separately, up to 100 entries).
 
-- 讀取 Timeline 插件存在場景卡裡的動畫長度(不需載入場景)。
-- 載入面板的預覽圖，以及清單裡每張縮圖的右下角，都顯示該場景的時長，沒有 Timeline 的顯示 `No timeline`。
-- F1 設定 `Scene > Random minimum duration (seconds)`：Random 只挑時長不小於此值的場景，0 為不限。
-- F1 設定 `Scene > List minimum duration (seconds)`：載入清單只列出時長不小於此值的場景，0 為不限，重新整理清單後生效（重開清單或按 Refresh thumbnails）。
-- Random 按鈕上顯示「符合條件張數/範圍內總張數」，背景掃描中會帶 `...`。
-- 掃描結果存在 `BepInEx/cache/KK_StudioQoL.durations.tsv`，第一次掃描整個資料夾需要一些時間，之後只會讀新增或修改過的卡。
+## Scene durations
 
-## 最愛
+- Reads the animation length that the Timeline plugin stores in scene cards (without loading the scene).
+- The preview image in the load panel and the bottom-right corner of every thumbnail in the list show the scene's duration. Scenes without Timeline show `No timeline`.
+- F1 setting `Scene > Random minimum duration (seconds)`: Random only picks scenes at least this long. 0 means no limit.
+- F1 setting `Scene > List minimum duration (seconds)`: the load list only shows scenes at least this long. 0 means no limit. Takes effect after the list is refreshed (reopen the list or press Refresh thumbnails).
+- The Random button shows "matching cards / total cards in scope", with `...` while a background scan is running.
+- Scan results are stored in `BepInEx/cache/KK_StudioQoL.durations.tsv`. The first scan of a whole folder takes a while; after that only new or modified cards are read.
 
-- 資料夾樹最上方（與 scene / female / male 同層）多一個 **Favorite** 節點，點進去就是最愛清單，Random 也能在裡面抽。
-- 卡片預覽圖右上角的星星：點一下把目前選中的卡片複製到 `UserData/Favorite/<scene|female|male>`（原檔不動），再點一次取消；實心星星表示已在最愛。
-- 在 Favorite 資料夾裡點星星會刪除那份副本，星星變灰但卡片留在清單，再點一次可還原，下次重新載入清單才會消失。
+## Favorite
 
-## 歷史
+- A **Favorite** node is added at the top of the folder tree (on the same level as scene / female / male). Clicking it opens your favorites list, and Random works inside it too.
+- Star in the top-right corner of the card preview: click it to copy the selected card to `UserData/Favorite/<scene|female|male>` (the original file is untouched), click again to remove it. A filled star means the card is already a favorite.
+- Clicking the star inside the Favorite folder deletes that copy. The star turns grey but the card stays in the list; click again to restore it. It disappears the next time the list is reloaded.
 
-- 資料夾樹的 **History** 節點在 Favorite 下方，列出最近使用的場景或角色卡。
-- 場景按 Load / Import、角色按 Load / Change 時，會把該卡複製到 `UserData/History/<scene|female|male>` 並把修改時間設為現在，清單依日期排序時最新的在最上面（原檔不動）。重複使用同一張只會移到最前面。
-- F1 設定 `History > Maximum cards per type`：每種類型最多保留幾張，超過就刪最舊的，預設 50，0 為不限。
-- 角色清單進入 History 時會自動改成依時間排序（最新在上），場景清單本來就是。
-- 在 History 裡也可以點星星加入最愛，Random 也能在裡面抽。
-- 新紀錄要重新整理清單（重開清單或按 Refresh thumbnails）才會出現。
+## History
 
-## 最常使用
+- The **History** node below Favorite in the folder tree lists recently used scene and character cards.
+- When you press Load / Import on a scene or Load / Change on a character, the card is copied to `UserData/History/<scene|female|male>` with its modified time set to now, so the newest one is at the top when the list is sorted by date (the original file is untouched). Using the same card again only moves it to the top.
+- F1 setting `History > Maximum cards per type`: how many cards to keep per type. The oldest ones are deleted beyond that. Default 50, 0 means no limit.
+- The character list switches to sorting by date (newest first) when you enter History; the scene list already does.
+- You can also star cards in History to add them to favorites, and Random works inside it too.
+- New entries appear after the list is refreshed (reopen the list or press Refresh thumbnails).
 
-- 資料夾樹的 **Most Used** 節點在 History 下方，依使用次數由多到少列出卡片，次數相同的最近用過的在前。
-- 使用次數的算法與 History 相同（Load / Import / Change 各算一次），以檔名為單位，存在 `BepInEx/cache/KK_StudioQoL.usage.tsv`。不同資料夾裡同檔名的卡會合併計算。
-- 卡片複製到 `UserData/MostUsed/<scene|female|male>`，用修改時間表示名次，清單依日期排序時次數多的在最上面，角色清單進入時會自動切成依時間排序。
-- F1 設定 `History > Maximum most used cards per type`：每種類型最多保留幾張，預設 50，0 為不限。
+## Most Used
 
-## 與原檔同步
+- The **Most Used** node below History in the folder tree lists cards by how often they were used, most used first. Ties are ordered by most recently used.
+- Usage is counted the same way as History (each Load / Import / Change counts once), per file name, and stored in `BepInEx/cache/KK_StudioQoL.usage.tsv`. Cards with the same file name in different folders are counted together.
+- Cards are copied to `UserData/MostUsed/<scene|female|male>` and their modified time is used for the ranking, so the most used ones are at the top when the list is sorted by date. The character list switches to sorting by date automatically when you enter it.
+- F1 setting `History > Maximum most used cards per type`: how many cards to keep per type. Default 50, 0 means no limit.
 
-- Favorite / History / Most Used 裡的卡片是副本，但會記住原檔位置：原檔被修改（例如在 Maker 覆蓋存檔）後，下次開啟清單或從這些資料夾載入時會自動用原檔更新副本，副本的修改時間（排序用）不變。
-- 在 History / Most Used 裡點星星加入最愛，或從 Favorite 載入卡片寫入歷史時，記錄的都是原本那張卡。
-- 原檔被刪除或移動時保留現有副本。對照表存在 `BepInEx/cache/KK_StudioQoL.links.tsv`，此功能加入前就存在的副本沒有對照，不會同步。
+## Sync with original files
 
-## 選取女角
+- Cards in Favorite / History / Most Used are copies, but they remember where the original file is: when the original is modified (for example overwritten from the Maker), the copy is updated from it the next time the list is opened or the card is loaded from these folders. The copy's modified time (used for sorting) is kept.
+- Starring a card in History / Most Used, or loading a card from Favorite and recording it in History, always records the original card.
+- If the original file is deleted or moved, the existing copy is kept. The links are stored in `BepInEx/cache/KK_StudioQoL.links.tsv`. Copies made before this feature existed have no link and are not synced.
 
-- 快捷鍵（預設 `Ctrl+Shift+F`）選取目前場景中的女性角色，同名的角色會一起選取。
-- 場景裡有多個不同名字的女角時，再按一次快捷鍵切到下一個名字，按完最後一個會回到第一個。
-- F1 設定 `Hotkeys > Select female characters` 可更改快捷鍵。
-- 選取後 workspace 會自動展開角色所在的上層物件，並捲動到該角色。
+## Select female characters
 
-## 解除頭髮吸附
+- A hotkey (default `Ctrl+Shift+F`) selects the female characters in the current scene. Characters with the same name are selected together.
+- If the scene has female characters with different names, press the hotkey again to move to the next name. After the last one it goes back to the first.
+- Change the hotkey with the F1 setting `Hotkeys > Select female characters`.
+- After selecting, the workspace expands the characters' parent objects and scrolls to the character.
 
-- 有些場景卡的 j694 Dynamic Bone Collider 會讓頭髮黏住不動，快捷鍵（預設 `Ctrl+J`）把 j694（或名稱為 DynamicBoneCollider 的場景物件）從選取角色的頭髮骨骼上移除，沒有選取角色時處理所有角色。
-- 包含用配件做成的頭髮，衣服、胸部、長條物體等其他骨骼不會被動到。
-- 只改動 DynamicBone 的碰撞清單，重載場景或換髮型後會恢復。
-- F1 設定 `Hotkeys > Free hair from colliders` 可更改快捷鍵，`Hair > Collider name keywords` 可更改要移除的碰撞體名稱關鍵字（逗號分隔，不分大小寫），預設 `j694,DynamicBoneCollider`。只會處理場景物件上的碰撞體，角色自己的碰撞體不會動。
+## Free hair from colliders
 
-## 需求
+- The j694 Dynamic Bone Collider in some scene cards makes hair stick in place. A hotkey (default `Ctrl+J`) removes j694 (or scene objects named DynamicBoneCollider) from the hair bones of the selected characters, or of all characters when none is selected.
+- Hair made from accessories is included. Other bones such as clothes, breasts and long objects are not touched.
+- Only the DynamicBone collider lists are changed, so reloading the scene or changing the hairstyle restores them.
+- Change the hotkey with the F1 setting `Hotkeys > Free hair from colliders`, and the collider name keywords to remove with `Hair > Collider name keywords` (comma separated, case insensitive, default `j694,DynamicBoneCollider`). Only colliders on scene objects are affected; the characters' own colliders are left alone.
+
+## Requirements
 
 - Koikatsu + BepInEx 5
-- BrowserFolders（`marco.FolderBrowser`，已測試 4.0.1 的方法簽名）
+- BrowserFolders (`marco.FolderBrowser`, method signatures tested with 4.0.1)
 
-## 編譯
+## Building
 
-預設從遊戲目錄引用 DLL，把 `src/GameDir.props.example` 複製成 `src/GameDir.props` 並改成自己的遊戲路徑（不進版控）。也可以設定環境變數 `KK_GAME_DIR`，或用 `-p:GameDir=` 指定：
+By default the DLLs are referenced from the game folder. Copy `src/GameDir.props.example` to `src/GameDir.props` and set your own game path (it is not tracked by git). You can also set the `KK_GAME_DIR` environment variable, or pass `-p:GameDir=`:
 
 ```
 dotnet build src -c Release -p:GameDir="D:\Koikatsu"
 ```
 
-沒有指定遊戲目錄時改用 `lib` 裡的參考 DLL（用 [Refasmer](https://github.com/JetBrains/Refasmer) 從遊戲 DLL 產生，只有型別與成員簽章、不含程式碼）。
+Without a game folder, the reference DLLs in `lib` are used instead (generated from the game DLLs with [Refasmer](https://github.com/JetBrains/Refasmer); they contain only type and member signatures, no code).
 
-輸出 `src/bin/Release/net35/KK_StudioQoL.dll`，放進遊戲的 `BepInEx/plugins`。
+The output is `src/bin/Release/net35/KK_StudioQoL.dll`. Put it in the game's `BepInEx/plugins`.
 
-## 發布
+## Releasing
 
-`src/StudioQoLPlugin.cs` 的 `Version` 改好後推送同版本的 tag（例如 `v1.2.0`），GitHub Actions 會自動建置並發 release。annotated tag 的訊息會當作 release 說明，輕量 tag 則列出與上一個 tag 之間的 commit。
+After updating `Version` in `src/StudioQoLPlugin.cs`, push a tag with the same version (for example `v1.2.0`) and GitHub Actions builds the plugin and publishes a release. The message of an annotated tag becomes the release notes; for a lightweight tag the commits since the previous tag are listed.
