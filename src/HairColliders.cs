@@ -2,13 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Studio;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace RandomCardPicker
 {
     /// <summary>
-    /// Stops the scene's j694 Dynamic Bone Colliders from affecting the hair of the selected characters (all characters when none is selected),
+    /// Stops the scene items' Dynamic Bone Colliders whose name matches the configured keywords (j694 by default) from affecting the hair of the selected characters (all characters when none is selected),
     /// both the hair itself and hair made from accessories. The hair no longer sticks to the colliders, nothing else is touched.
     /// Only the DynamicBone collider lists are changed, loading the scene again or changing the hair brings the colliders back.
     /// </summary>
@@ -16,7 +14,7 @@ namespace RandomCardPicker
     {
         public static void Apply()
         {
-            if (IsTyping()) return;
+            if (RandomCardPickerPlugin.IsTyping()) return;
 
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;
@@ -45,7 +43,9 @@ namespace RandomCardPicker
                 {
                     if (bone.m_Colliders == null) continue;
 
-                    var count = bone.m_Colliders.RemoveAll(c => c == null || colliders.Contains(c));
+                    // Destroyed colliders are dropped too, but only the scene's colliders count as removed
+                    var count = bone.m_Colliders.RemoveAll(c => c != null && colliders.Contains(c));
+                    bone.m_Colliders.RemoveAll(c => c == null);
                     if (count == 0) continue;
                     bones++;
                     removed += count;
@@ -55,9 +55,11 @@ namespace RandomCardPicker
             RandomCardPickerPlugin.Logger.LogMessage(targets.Count + " character(s): removed \"" + keyword + "\" from " + bones + " hair bone(s) (" + removed + " links)");
         }
 
-                /// <summary>Debug: writes the selected characters' own colliders and the settings of their hair bones to the BepInEx log.</summary>
+        /// <summary>Debug: writes the selected characters' own colliders and the settings of their hair bones to the BepInEx log.</summary>
         public static void Dump()
         {
+            if (RandomCardPickerPlugin.IsTyping()) return;
+
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;
 
@@ -148,12 +150,6 @@ namespace RandomCardPicker
         private static bool Matches(string text, string[] keywords)
         {
             return !string.IsNullOrEmpty(text) && keywords.Any(k => text.IndexOf(k, System.StringComparison.OrdinalIgnoreCase) >= 0);
-        }
-
-        private static bool IsTyping()
-        {
-            var selected = EventSystem.current?.currentSelectedGameObject;
-            return selected != null && selected.GetComponent<InputField>() != null;
         }
     }
 }

@@ -3,6 +3,8 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace RandomCardPicker
 {
@@ -155,6 +157,13 @@ namespace RandomCardPicker
                     Logger.LogError(ex);
                 }
             }
+        }
+
+        /// <summary>True while an input field has focus, hotkeys are ignored so typing doesn't trigger them.</summary>
+        internal static bool IsTyping()
+        {
+            var selected = EventSystem.current?.currentSelectedGameObject;
+            return selected != null && selected.GetComponent<InputField>() != null;
         }
 
         private void OnApplicationQuit()

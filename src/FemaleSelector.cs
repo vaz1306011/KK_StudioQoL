@@ -3,7 +3,6 @@ using System.Linq;
 using HarmonyLib;
 using Studio;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace RandomCardPicker
@@ -25,7 +24,7 @@ namespace RandomCardPicker
 
         public static void SelectNext()
         {
-            if (IsTyping()) return;
+            if (RandomCardPickerPlugin.IsTyping()) return;
 
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;
@@ -112,12 +111,6 @@ namespace RandomCardPicker
         {
             var name = chara.charInfo.chaFile.parameter.fullname.Trim();
             return name.Length > 0 ? name : "\0" + chara.oiCharInfo.dicKey;
-        }
-
-        private static bool IsTyping()
-        {
-            var selected = EventSystem.current?.currentSelectedGameObject;
-            return selected != null && selected.GetComponent<InputField>() != null;
         }
     }
 }
