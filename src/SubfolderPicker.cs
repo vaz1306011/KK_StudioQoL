@@ -226,7 +226,7 @@ namespace StudioQoL
         }
 
         /// <summary>Same format as BrowserFolders' FolderTreeView.NormalizePath, used as the tree node keys.</summary>
-        private static string TreeNodePath(string path)
+        internal static string TreeNodePath(string path)
         {
             return Path.GetFullPath(path).Replace('\\', '/').TrimEnd('/').ToLower() + "/";
         }

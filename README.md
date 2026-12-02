@@ -25,6 +25,14 @@ Adds a **Random** button to the [BrowserFolders](https://github.com/ManlyMarco/I
 - The Random button shows "matching cards / total cards in scope", with `...` while a background scan is running.
 - Scan results are stored in `BepInEx/cache/KK_StudioQoL.durations.tsv`. The first scan of a whole folder takes a while; after that only new or modified cards are read.
 
+## Scene pages
+
+- With the mouse over the thumbnails in the scene load list, the mouse wheel changes the page: down for the next page, up for the previous one.
+- Scrolling down on the last page moves on to the next folder in the folder tree, starting at its first page; scrolling up on the first page goes back to the last page of the previous folder. A fast spin moves as many pages as notches scrolled. Folders are taken in the order of the fully expanded tree, and folders without scenes are skipped. It stops at the start and end of the tree, and does not switch folders while Favorite / History / Most Used is selected.
+- When the wheel moves to a folder that was collapsed in the folder tree, the tree opens to it; the nodes opened for it are collapsed again when the wheel moves on to another folder, and stay open if you select another folder yourself.
+- After changing the page, the page number list on the left scrolls so the current page stays in view.
+- The wheel does nothing while the Load / Import / Delete panel is open.
+
 ## Favorite
 
 - A **Favorite** node is added at the top of the folder tree (on the same level as scene / female / male). Clicking it opens your favorites list, and Random works inside it too.

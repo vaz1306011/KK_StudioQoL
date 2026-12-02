@@ -147,6 +147,15 @@ namespace StudioQoL
                 Logger.LogError(ex);
                 ScenePicker.CancelRestoredPage();
             }
+
+            try
+            {
+                ScenePageWheel.LateUpdate();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
         }
 
         private void Update()
@@ -154,6 +163,15 @@ namespace StudioQoL
             try
             {
                 FemaleSelector.Update();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+
+            try
+            {
+                ScenePageWheel.Update();
             }
             catch (System.Exception ex)
             {
@@ -248,6 +266,7 @@ namespace StudioQoL
                 try
                 {
                     ScenePicker.UpdateThumbnailLabels(__instance);
+                    ScenePageWheel.Attach(__instance);
                 }
                 catch (System.Exception ex)
                 {
