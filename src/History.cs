@@ -37,7 +37,9 @@ namespace StudioQoL
                 var target = Path.Combine(folder, Path.GetFileName(file));
                 if (SubfolderPicker.Normalize(target) != SubfolderPicker.Normalize(file))
                 {
+                    CardLinks.MakeWritable(target);
                     File.Copy(file, target, true);
+                    CardLinks.MakeWritable(target);
                     CardLinks.Set(target, file);
                 }
                 File.SetLastWriteTime(target, DateTime.Now);
@@ -63,7 +65,11 @@ namespace StudioQoL
                 .OrderByDescending(x => x.LastWriteTime)
                 .Skip(max)
                 .ToList();
-            foreach (var file in old) file.Delete();
+            foreach (var file in old)
+            {
+                CardLinks.MakeWritable(file.FullName);
+                file.Delete();
+            }
             CardLinks.Remove(old.Select(x => x.FullName));
         }
     }

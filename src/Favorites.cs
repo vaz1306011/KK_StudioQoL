@@ -139,6 +139,7 @@ namespace StudioQoL
                 if (File.Exists(file))
                 {
                     _removed[file] = File.ReadAllBytes(file);
+                    CardLinks.MakeWritable(file);
                     File.Delete(file);
                 }
                 else if (_removed.TryGetValue(file, out var bytes))
@@ -157,6 +158,7 @@ namespace StudioQoL
             var target = Path.Combine(folder, Path.GetFileName(file));
             if (File.Exists(target))
             {
+                CardLinks.MakeWritable(target);
                 File.Delete(target);
                 CardLinks.Remove(target);
             }
@@ -166,6 +168,7 @@ namespace StudioQoL
                 var source = CardLinks.Resolve(file);
                 Directory.CreateDirectory(folder);
                 File.Copy(source, target);
+                CardLinks.MakeWritable(target);
                 CardLinks.Set(target, source);
             }
 
