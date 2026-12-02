@@ -23,6 +23,10 @@ namespace StudioQoL
         private static string _scopeRoot;
         private static string _lastPickedFolder;
 
+        // Tree nodes that were only expanded because Random jumped to a folder inside them
+        private static readonly List<string> _autoExpanded = new List<string>();
+        private static object _autoExpandedTree;
+
         // Scan results per scope root, dropped whenever BrowserFolders refreshes so both stay in sync
         private static readonly Dictionary<string, List<string>> _fileCache = new Dictionary<string, List<string>>();
 
@@ -66,6 +70,7 @@ namespace StudioQoL
             var scopeRoot = GetScopeRoot(browser);
             if (scopeRoot == null) return;
 
+            CollapseAutoExpanded(browser);
             var folder = GetFolderProperty(browser);
 
             var selected = string.IsNullOrEmpty(selectedFile) ? null : Normalize(selectedFile);
@@ -91,6 +96,7 @@ namespace StudioQoL
                 {
                     _lastPickedFolder = dir;
                     Remember(historyKey, file);
+                    ExpandToFolder(browser, dir);
                     ScrollTreeToFolder(browser);
                     return;
                 }
@@ -103,6 +109,7 @@ namespace StudioQoL
             List<string> picks;
             if (!_history.TryGetValue(historyKey, out picks)) return;
 
+            CollapseAutoExpanded(browser);
             var folder = GetFolderProperty(browser);
             // The last entry is the card on screen, the first one has nothing before it
             while (picks.Count > 1)
@@ -117,6 +124,7 @@ namespace StudioQoL
                 if (tryShow(file))
                 {
                     _lastPickedFolder = dir;
+                    ExpandToFolder(browser, dir);
                     ScrollTreeToFolder(browser);
                     return;
                 }
@@ -130,6 +138,55 @@ namespace StudioQoL
 
             picks.Add(file);
             if (picks.Count > MaxHistory) picks.RemoveAt(0);
+        }
+
+        private static HashSet<string> GetOpenedNodes(object tree)
+        {
+            return tree == null ? null : Traverse.Create(tree).Field("_openedObjects").GetValue<HashSet<string>>();
+        }
+
+        /// <summary>
+        /// While the user keeps pressing Random, closes the nodes the previous pick opened so the tree goes back to
+        /// how the user left it. Once the user picks a folder themselves the nodes stay as they are.
+        /// </summary>
+        private static void CollapseAutoExpanded(object browser)
+        {
+            var tree = Traverse.Create(browser).Property("TreeView").GetValue();
+            var opened = GetOpenedNodes(tree);
+            var current = Traverse.Create(tree).Property("CurrentFolder").GetValue<string>();
+
+            if (opened != null && tree == _autoExpandedTree && !string.IsNullOrEmpty(current) && Normalize(current) == _lastPickedFolder)
+                foreach (var node in _autoExpanded) opened.Remove(node);
+
+            _autoExpanded.Clear();
+            _autoExpandedTree = tree;
+        }
+
+        /// <summary>
+        /// Opens the tree down to the picked folder the same way BrowserFolders does when it draws,
+        /// remembering which nodes were closed before so the next Random press can close them again.
+        /// </summary>
+        private static void ExpandToFolder(object browser, string dir)
+        {
+            var treeView = Traverse.Create(browser).Property("TreeView");
+            var opened = GetOpenedNodes(treeView.GetValue());
+            var root = treeView.Property("DefaultPath").GetValue<string>();
+            if (opened == null || string.IsNullOrEmpty(root)) return;
+
+            var node = TreeNodePath(dir);
+            root = TreeNodePath(root);
+            // Favorite / History / Most Used are outside the tree
+            while (node.Length > root.Length && node.StartsWith(root) && opened.Add(node))
+            {
+                _autoExpanded.Add(node);
+                node = TreeNodePath(Path.GetDirectoryName(node.TrimEnd('/')));
+            }
+        }
+
+        /// <summary>Same format as BrowserFolders' FolderTreeView.NormalizePath, used as the tree node keys.</summary>
+        private static string TreeNodePath(string path)
+        {
+            return Path.GetFullPath(path).Replace('\\', '/').TrimEnd('/').ToLower() + "/";
         }
 
         /// <summary>The tree expands to the current folder on its own, this also scrolls it into view.</summary>
