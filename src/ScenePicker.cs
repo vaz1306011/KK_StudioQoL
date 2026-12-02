@@ -84,6 +84,16 @@ namespace RandomCardPicker
         }
 
         private static SceneLoadScene _pageRestoredFor;
+        private static bool _deleting;
+
+        /// <summary>
+        /// Deleting a scene rebuilds the list, which Studio Scene Navigation also takes as a reason to jump pages,
+        /// so the page the user was on is kept through that rebuild too.
+        /// </summary>
+        public static void KeepPageOnDelete()
+        {
+            _deleting = true;
+        }
 
         /// <summary>
         /// The load window is a new SceneLoadScene every time it opens, and Studio Scene Navigation then moves it to the page
@@ -91,8 +101,11 @@ namespace RandomCardPicker
         /// </summary>
         public static void RestoreLeftPage(SceneLoadScene scene)
         {
+            var deleting = _deleting;
+            _deleting = false;
+
             // Later list rebuilds of the same window are folder changes, those keep the other plugin's page
-            if (_pageRestoredFor == scene) return;
+            if (_pageRestoredFor == scene && !deleting) return;
             _pageRestoredFor = scene;
 
             var page = SceneLoadScene.page;

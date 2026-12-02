@@ -179,6 +179,13 @@ namespace RandomCardPicker
                 }
             }
 
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(Studio.SceneLoadScene), "OnSelectDeleteYes")]
+            internal static void OnSelectDeleteYesPrefix()
+            {
+                ScenePicker.KeepPageOnDelete();
+            }
+
             [HarmonyPostfix]
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "SetPage")]
             internal static void SetPagePostfix(Studio.SceneLoadScene __instance)
