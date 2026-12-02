@@ -14,10 +14,17 @@
     <GameDir Condition="'$(GameDir)' == ''">$(KK_GAME_DIR)</GameDir>
     <Managed>$(GameDir)\CharaStudio_Data\Managed</Managed>
     <Managed Condition="!Exists('$(Managed)')">$(GameDir)\Koikatu_Data\Managed</Managed>
+    <BepInExCore>$(GameDir)\BepInEx\core</BepInExCore>
   </PropertyGroup>
 
-  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences;CoreCompile" Condition="'$(GameDir)' == '' Or !Exists('$(GameDir)')">
-    <Error Text="找不到遊戲目錄，請建立 src\GameDir.props、設定環境變數 KK_GAME_DIR 或加上 -p:GameDir=遊戲路徑（目前: '$(GameDir)'）" />
+  <!-- 沒有遊戲目錄時（例如 GitHub Actions）改用 lib 裡只含簽章的參考 DLL -->
+  <PropertyGroup Condition="'$(GameDir)' == ''">
+    <Managed>$(MSBuildThisFileDirectory)..\lib</Managed>
+    <BepInExCore>$(Managed)</BepInExCore>
+  </PropertyGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences;CoreCompile" Condition="'$(GameDir)' != '' And !Exists('$(GameDir)')">
+    <Error Text="找不到遊戲目錄 '$(GameDir)'，請確認 src\GameDir.props、環境變數 KK_GAME_DIR 或 -p:GameDir 的路徑" />
   </Target>
 
   <ItemGroup>
@@ -29,8 +36,8 @@
     <Reference Include="Assembly-CSharp-firstpass" HintPath="$(Managed)\Assembly-CSharp-firstpass.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(Managed)\UnityEngine.dll" Private="false" />
     <Reference Include="UnityEngine.UI" HintPath="$(Managed)\UnityEngine.UI.dll" Private="false" />
-    <Reference Include="BepInEx" HintPath="$(GameDir)\BepInEx\core\BepInEx.dll" Private="false" />
-    <Reference Include="0Harmony" HintPath="$(GameDir)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="BepInEx" HintPath="$(BepInExCore)\BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCore)\0Harmony.dll" Private="false" />
   </ItemGroup>
 
 </Project>
