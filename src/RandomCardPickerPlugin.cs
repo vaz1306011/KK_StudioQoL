@@ -239,7 +239,7 @@ namespace RandomCardPicker
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "OnClickImport")]
             internal static void OnClickImportPrefix(Studio.SceneLoadScene __instance)
             {
-                History.Record("scene", ScenePicker.GetSelectedPath(Traverse.Create(__instance)));
+                Record("scene", () => ScenePicker.GetSelectedPath(Traverse.Create(__instance)));
             }
         }
 
@@ -250,7 +250,7 @@ namespace RandomCardPicker
             [HarmonyPatch(typeof(Studio.CharaList), "ChangeCharaFemale")]
             internal static void FemalePrefix(Studio.CharaList __instance)
             {
-                History.Record("female", CharaPicker.GetSelectedPath(__instance));
+                Record("female", () => CharaPicker.GetSelectedPath(__instance));
             }
 
             [HarmonyPrefix]
@@ -258,7 +258,20 @@ namespace RandomCardPicker
             [HarmonyPatch(typeof(Studio.CharaList), "ChangeCharaMale")]
             internal static void MalePrefix(Studio.CharaList __instance)
             {
-                History.Record("male", CharaPicker.GetSelectedPath(__instance));
+                Record("male", () => CharaPicker.GetSelectedPath(__instance));
+            }
+        }
+
+        // An exception thrown from a prefix would stop the game's own load, so reading the selection is guarded too
+        private static void Record(string kind, System.Func<string> getFile)
+        {
+            try
+            {
+                History.Record(kind, getFile());
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
             }
         }
 
