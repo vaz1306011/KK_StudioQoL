@@ -80,10 +80,19 @@ By default the DLLs are referenced from the game folder. Copy `src/GameDir.props
 dotnet build src -c Release -p:GameDir="D:\Koikatsu"
 ```
 
-Without a game folder, the reference DLLs in `lib` are used instead (generated from the game DLLs with [Refasmer](https://github.com/JetBrains/Refasmer); they contain only type and member signatures, no code).
+Without a game folder, the reference DLLs in `lib` are used instead (generated from the game DLLs with [Refasmer](https://github.com/JetBrains/Refasmer); they contain only type and member signatures, no code). They come from an unmodified game install (the stock CharaStudio `Assembly-CSharp.dll` dated 2019-05-09), so the plugin is built against the vanilla API; regenerate them from an unmodified install too:
+
+```
+refasmer --omit-non-api-members=true -O lib <game>/CharaStudio_Data/Managed/{Assembly-CSharp,Assembly-CSharp-firstpass,UnityEngine,UnityEngine.UI}.dll <game>/BepInEx/core/{BepInEx,0Harmony}.dll
+```
 
 The output is `src/bin/Release/net35/KK_StudioQoL.dll`. Put it in the game's `BepInEx/plugins`.
 
 ## Releasing
 
-After updating `Version` in `src/StudioQoLPlugin.cs`, push a tag with the same version (for example `v1.2.0`) and GitHub Actions builds the plugin and publishes a release. The message of an annotated tag becomes the release notes; for a lightweight tag the commits since the previous tag are listed.
+After updating `Version` in `src/StudioQoLPlugin.cs`, push a tag with the same version (for example `v1.2.0`) and GitHub Actions builds the plugin and publishes a release. The message of an annotated tag becomes the release notes; for a lightweight tag the commits since the previous tag are listed. Git strips lines starting with `#` from tag messages by default, so keep Markdown headings with `--cleanup=verbatim`:
+
+```
+git tag -a --cleanup=verbatim -F notes.md v1.2.0
+git push origin v1.2.0
+```
