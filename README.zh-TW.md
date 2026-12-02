@@ -16,6 +16,8 @@ Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場�
 - **場景卡**：隨機選中一張並跳出 Load / Import / Delete 面板，不喜歡可繼續按 Random。
 - **右鍵 Random**：回到上一次 Random 抽到的卡（角色卡與場景卡各自記錄，最多 100 筆）。
 
+Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** / **Collapse all** 可一次展開或收起整個資料夾樹（BrowserFolders 會讓通往目前資料夾的路徑保持展開，所以 Collapse all 後這條路徑仍是開的）。
+
 ## 場景時長
 
 - 讀取 Timeline 插件存在場景卡裡的動畫長度(不需載入場景)。

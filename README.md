@@ -16,6 +16,8 @@ Adds a **Random** button to the [BrowserFolders](https://github.com/ManlyMarco/I
 - **Scene cards**: selects a random card and opens the Load / Import / Delete panel. Keep pressing Random if you don't like it.
 - **Right-click Random**: goes back to the card the previous Random press picked (character and scene cards are tracked separately, up to 100 entries).
 
+Random is the first button in the folder window. Below it, **Expand all** / **Collapse all** open or close the whole folder tree at once (BrowserFolders keeps the path to the selected folder open, so Collapse all leaves that path expanded).
+
 ## Scene durations
 
 - Reads the animation length that the Timeline plugin stores in scene cards (without loading the scene).
