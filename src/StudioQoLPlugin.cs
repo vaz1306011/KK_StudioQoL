@@ -219,7 +219,10 @@ namespace StudioQoL
                 SyncLinks();
             }
 
+            // Before other plugins' postfixes: Studio Scene Navigation copies the list here to work out the page of the
+            // last loaded scene, with the unfiltered list it would move to the wrong page a frame later
             [HarmonyPostfix]
+            [HarmonyPriority(Priority.First)]
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "InitInfo")]
             internal static void InitInfoPostfix(Studio.SceneLoadScene __instance)
             {
