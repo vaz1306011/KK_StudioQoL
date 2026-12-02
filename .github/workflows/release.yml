@@ -41,7 +41,8 @@ jobs:
         run: |
           tag="$GITHUB_REF_NAME"
           if [ "$(git cat-file -t "$tag")" = "tag" ]; then
-            git tag -l --format='%(contents)' "$tag" > notes.md
+            # 簽章過的 tag 會把簽章接在訊息後面，不放進說明
+            git tag -l --format='%(contents)' "$tag" | sed '/^-----BEGIN [A-Z ]*SIGNATURE-----$/,$d' > notes.md
           else
             prev=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)
             git log --no-merges --format='- %s' ${prev:+"$prev.."}"$tag" > notes.md
@@ -49,7 +50,15 @@ jobs:
           printf '\n安裝：把 `KK_StudioQoL.dll` 放進遊戲的 `BepInEx/plugins`。\n' >> notes.md
           cat notes.md
 
+      # 之前的執行中途失敗或被取消時可能留下同名的草稿，重跑時沿用它而不是因為已存在而失敗
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/KK_StudioQoL.dll --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" out/KK_StudioQoL.dll --clobber
+            gh release edit "$tag" --title "$tag" --notes-file notes.md --draft=false
+          else
+            gh release create "$tag" out/KK_StudioQoL.dll --title "$tag" --notes-file notes.md
+          fi
