@@ -50,8 +50,17 @@ namespace RandomCardPicker
 
         internal static void Remove(string copy)
         {
+            Remove(new[] { copy });
+        }
+
+        /// <summary>Forgets several copies at once, saving the table only once.</summary>
+        internal static void Remove(IEnumerable<string> copies)
+        {
             Load();
-            if (_links.Remove(SubfolderPicker.Normalize(copy))) Save();
+            var removed = false;
+            foreach (var copy in copies)
+                removed |= _links.Remove(SubfolderPicker.Normalize(copy));
+            if (removed) Save();
         }
 
         /// <summary>Updates every copy whose original changed since it was copied.</summary>

@@ -61,12 +61,10 @@ namespace RandomCardPicker
 
             var old = new DirectoryInfo(folder).GetFiles("*.png")
                 .OrderByDescending(x => x.LastWriteTime)
-                .Skip(max);
-            foreach (var file in old)
-            {
-                file.Delete();
-                CardLinks.Remove(file.FullName);
-            }
+                .Skip(max)
+                .ToList();
+            foreach (var file in old) file.Delete();
+            CardLinks.Remove(old.Select(x => x.FullName));
         }
     }
 }

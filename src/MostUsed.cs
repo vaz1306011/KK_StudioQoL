@@ -71,12 +71,10 @@ namespace RandomCardPicker
             var folder = GetFolder(kind);
             Directory.CreateDirectory(folder);
 
-            foreach (var file in new DirectoryInfo(folder).GetFiles("*.png"))
-            {
-                if (ranking.Contains(file.Name, StringComparer.OrdinalIgnoreCase)) continue;
-                file.Delete();
-                CardLinks.Remove(file.FullName);
-            }
+            var kept = new HashSet<string>(ranking, StringComparer.OrdinalIgnoreCase);
+            var dropped = new DirectoryInfo(folder).GetFiles("*.png").Where(x => !kept.Contains(x.Name)).ToList();
+            foreach (var file in dropped) file.Delete();
+            CardLinks.Remove(dropped.Select(x => x.FullName));
 
             // Older write time for lower ranks, far in the past so it never mixes up with real dates
             var top = new DateTime(2000, 1, 1);
