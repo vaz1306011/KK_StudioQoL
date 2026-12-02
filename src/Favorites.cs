@@ -129,7 +129,7 @@ namespace RandomCardPicker
 
         private static void Toggle(string kind, string file)
         {
-            if (string.IsNullOrEmpty(file) || !File.Exists(file)) return;
+            if (string.IsNullOrEmpty(file)) return;
 
             var folder = GetFolder(kind);
             // Viewing the Favorite copy itself: the card stays in the list until it is reloaded, so keep its
@@ -151,6 +151,8 @@ namespace RandomCardPicker
                 SceneScan.Cancel();
                 return;
             }
+
+            if (!File.Exists(file)) return;
 
             var target = Path.Combine(folder, Path.GetFileName(file));
             if (File.Exists(target))
