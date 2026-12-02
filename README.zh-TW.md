@@ -53,6 +53,10 @@ Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場�
 - 在 History / Most Used 裡點星星加入最愛，或從 Favorite 載入卡片寫入歷史時，記錄的都是原本那張卡。
 - 原檔被刪除或移動時保留現有副本。對照表存在 `BepInEx/cache/KK_StudioQoL.links.tsv`，此功能加入前就存在的副本沒有對照，不會同步。
 
+## 場景載入面板
+
+- 點 Load / Import / Delete 面板外面或按 Esc 就會關閉面板，等同按 Cancel。
+
 ## 選取女角
 
 - 快捷鍵（預設 `Ctrl+Shift+F`）選取目前場景中的女性角色，同名的角色會一起選取。
