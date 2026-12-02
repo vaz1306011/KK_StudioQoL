@@ -53,6 +53,10 @@ Adds a **Random** button to the [BrowserFolders](https://github.com/ManlyMarco/I
 - Starring a card in History / Most Used, or loading a card from Favorite and recording it in History, always records the original card.
 - If the original file is deleted or moved, the existing copy is kept. The links are stored in `BepInEx/cache/KK_StudioQoL.links.tsv`. Copies made before this feature existed have no link and are not synced.
 
+## Scene load panel
+
+- Clicking outside the Load / Import / Delete panel or pressing Esc closes it, same as Cancel. Clicking another thumbnail behind the panel selects that card instead.
+
 ## Select female characters
 
 - A hotkey (default `Ctrl+Shift+F`) selects the female characters in the current scene. Characters with the same name are selected together.

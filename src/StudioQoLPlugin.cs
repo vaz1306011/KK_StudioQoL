@@ -264,6 +264,7 @@ namespace StudioQoL
                 {
                     ScenePicker.UpdateDurationLabel(__instance);
                     ScenePicker.UpdateStar(__instance);
+                    SceneLoadPanel.Watch(__instance);
                 }
                 catch (System.Exception ex)
                 {
