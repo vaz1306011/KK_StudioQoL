@@ -185,6 +185,15 @@ namespace StudioQoL
 
             try
             {
+                SceneLoadPanel.Update();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+
+            try
+            {
                 SceneThumbnails.Update();
             }
             catch (System.Exception ex)

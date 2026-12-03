@@ -15,6 +15,26 @@ namespace StudioQoL
         private static readonly List<RaycastResult> Hits = new List<RaycastResult>();
         private static readonly Vector3[] Corners = new Vector3[4];
 
+        /// <summary>Esc with no panel open closes the whole load window, like its Close button.</summary>
+        public static void Update()
+        {
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+
+            var scene = Object.FindObjectOfType<SceneLoadScene>();
+            if (scene == null) return;
+
+            // The open panel takes this Esc itself, its watcher runs after this in the same frame
+            var traverse = Traverse.Create(scene);
+            var canvas = traverse.Field("canvasWork").GetValue<Canvas>();
+            if (canvas != null && canvas.enabled) return;
+
+            // Left alone under the delete confirmation or a notification
+            var manager = Manager.Scene.Instance;
+            if (manager != null && (manager.IsNowLoading || manager.AddSceneName != scene.gameObject.scene.name)) return;
+
+            traverse.Method("OnClickClose").GetValue();
+        }
+
         /// <summary>Called whenever the panel opens, watches clicks until it closes.</summary>
         public static void Watch(SceneLoadScene scene)
         {
