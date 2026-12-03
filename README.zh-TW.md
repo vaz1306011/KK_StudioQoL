@@ -81,6 +81,10 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 - 只改動 DynamicBone 的碰撞清單，重載場景或換髮型後會恢復。
 - F1 設定 `Hotkeys > Free hair from colliders` 可更改快捷鍵，`Hair > Collider name keywords` 可更改要移除的碰撞體名稱關鍵字（逗號分隔，不分大小寫），預設 `j694,DynamicBoneCollider`。只會處理場景物件上的碰撞體，角色自己的碰撞體不會動。
 
+## 工作區全部展開／收合
+
+- 工作區物件清單上方有 **Expand all** 按鈕，按下後一次展開整個物件樹，按鈕變成 **Collapse all**，再按一次全部收合。點旁邊的箭頭效果相同。
+
 ## 需求
 
 - Koikatsu + BepInEx 5
