@@ -185,9 +185,12 @@ namespace StudioQoL
             return button;
         }
 
+        private static Sprite _sprite;
+        private static bool _spriteLoaded;
+
         /// <summary>
-        /// The game's buttons have their label drawn in the image, so the copy gets the same image with the label
-        /// wiped out, and a text in the font the rest of the Studio UI uses.
+        /// The game's buttons have their label drawn in the image, so the copy gets its own image drawn the same way
+        /// (Resources/OriginalButton.png), or a plain text label if that can't be loaded.
         /// </summary>
         private static void SetLabel(Button button)
         {
@@ -197,20 +200,14 @@ namespace StudioQoL
             // Sprite swap would bring the image with the old label back on hover / press
             button.transition = Selectable.Transition.ColorTint;
             button.colors = ColorBlock.defaultColorBlock;
+
             var image = button.targetGraphic as Image;
-            if (image != null)
+            var sprite = LoadSprite();
+            if (image != null && sprite != null)
             {
-                var blank = BlankSprite(image.sprite);
-                if (blank != null)
-                {
-                    image.sprite = blank;
-                    image.type = Image.Type.Sliced;
-                }
-                else
-                {
-                    image.sprite = null;
-                    image.color = new Color(0.62f, 0.62f, 0.62f, 1f);
-                }
+                image.sprite = sprite;
+                image.type = Image.Type.Simple;
+                return;
             }
 
             var label = new GameObject("Label", typeof(RectTransform));
@@ -220,79 +217,52 @@ namespace StudioQoL
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var added = label.AddComponent<Text>();
-            added.font = UiFont();
-            added.fontSize = 20;
+            added.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            added.fontSize = 16;
             added.alignment = TextAnchor.MiddleCenter;
-            added.horizontalOverflow = HorizontalWrapMode.Overflow;
-            added.verticalOverflow = VerticalWrapMode.Overflow;
             added.color = Color.white;
             added.raycastTarget = false;
             added.text = Label;
-            var shadow = label.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.3f, 0.3f, 0.3f, 1f);
-            shadow.effectDistance = new Vector2(1.5f, -1.5f);
         }
 
-        private static Font _font;
-
-        /// <summary>M+ 1c, which the Studio UI texts use, or Arial when it isn't loaded.</summary>
-        private static Font UiFont()
+        private static Sprite LoadSprite()
         {
-            if (_font != null) return _font;
-
-            var fonts = Resources.FindObjectsOfTypeAll<Font>();
-            _font = fonts.FirstOrDefault(x => x.name.ToLowerInvariant().Replace(" ", "-").Contains("mplus-1c-medium"))
-                ?? fonts.FirstOrDefault(x => x.name.ToLowerInvariant().Replace(" ", "-").Contains("mplus-1c"))
-                ?? fonts.FirstOrDefault(x => x.name.ToLowerInvariant().StartsWith("m+"))
-                ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
-            return _font;
-        }
-
-        /// <summary>
-        /// The button image without its label: the frame is kept, every row inside it is filled with the colour that
-        /// row has next to the frame, before the label starts. Sliced, so the frame keeps its width at any size.
-        /// </summary>
-        private static Sprite BlankSprite(Sprite sprite)
-        {
-            if (sprite == null) return null;
+            if (_spriteLoaded) return _sprite;
+            _spriteLoaded = true;
 
             try
             {
-                var area = sprite.textureRect;
-                int x0 = (int)area.x, y0 = (int)area.y, w = (int)area.width, h = (int)area.height;
-                if (w < 12 || h < 8) return null;
-
-                // The texture is usually not readable, so copy it through a render texture
-                var source = sprite.texture;
-                var render = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
-                var active = RenderTexture.active;
-                Graphics.Blit(source, render);
-                RenderTexture.active = render;
-                var copy = new Texture2D(w, h, TextureFormat.ARGB32, false);
-                copy.ReadPixels(new Rect(x0, y0, w, h), 0, 0);
-                copy.Apply();
-                RenderTexture.active = active;
-                RenderTexture.ReleaseTemporary(render);
-
-                var frame = Mathf.Max(3, Mathf.RoundToInt(h * 0.12f));
-                var sample = frame + 1;
-                var pixels = copy.GetPixels();
-                for (var y = frame; y < h - frame; y++)
+                using (var stream = typeof(OriginalLocator).Assembly.GetManifestResourceStream("StudioQoL.OriginalButton.png"))
                 {
-                    var fill = pixels[y * w + sample];
-                    for (var x = frame; x < w - frame; x++) pixels[y * w + x] = fill;
-                }
-                copy.SetPixels(pixels);
-                copy.Apply();
+                    if (stream == null) return null;
+                    var data = new byte[stream.Length];
+                    var read = 0;
+                    while (read < data.Length) read += stream.Read(data, read, data.Length - read);
 
-                var border = new Vector4(frame + 1, frame + 1, frame + 1, frame + 1);
-                return Sprite.Create(copy, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect, border);
+                    var texture = new Texture2D(2, 2, TextureFormat.ARGB32, false);
+                    if (!texture.LoadImage(data)) return null;
+                    texture.wrapMode = TextureWrapMode.Clamp;
+                    _sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+                }
             }
             catch (System.Exception ex)
             {
-                StudioQoLPlugin.Logger.LogWarning("Could not copy the button image: " + ex.Message);
-                return null;
+                StudioQoLPlugin.Logger.LogWarning("Could not load the Original button image: " + ex.Message);
             }
+            return _sprite;
+        }
+
+        /// <summary>
+        /// Width of the button next to the game's: the game draws its 64 px wide images at the button size, the
+        /// Original image is wider, so its button is wider by the same ratio to keep the letters the same size.
+        /// </summary>
+        private static float WidthRatio(RectTransform rect)
+        {
+            const float gameImageWidth = 64f;
+            var image = rect.GetComponent<Image>();
+            return rect.name == ButtonName && image != null && image.sprite == _sprite && _sprite != null
+                ? _sprite.rect.width / gameImageWidth
+                : 1f;
         }
 
         /// <summary>
@@ -346,18 +316,22 @@ namespace StudioQoL
             }
             if (gap == float.MaxValue || gap < 0f) gap = 4f;
 
-            // Not wider than the game's buttons, a lone button stays its normal size in the middle
-            var width = Mathf.Min((right - left - gap * (order.Count - 1)) / order.Count, row.Sizes.Max(x => x.x));
-            var start = (left + right) / 2f - (width * order.Count + gap * (order.Count - 1)) / 2f;
+            // Widths in proportion to the images, not wider than the game's buttons: a lone button stays its normal
+            // size in the middle
+            var ratios = order.Select(WidthRatio).ToList();
+            var unit = Mathf.Min((right - left - gap * (order.Count - 1)) / ratios.Sum(), row.Sizes.Max(x => x.x));
+            var x0 = (left + right) / 2f - (unit * ratios.Sum() + gap * (order.Count - 1)) / 2f;
             var reference = row.Buttons[0];
             for (var i = 0; i < order.Count; i++)
             {
                 var rect = order[i];
+                var width = unit * ratios[i];
                 rect.anchorMin = reference.anchorMin;
                 rect.anchorMax = reference.anchorMax;
                 rect.pivot = new Vector2(0.5f, reference.pivot.y);
                 rect.sizeDelta = new Vector2(width, row.Sizes[0].y);
-                rect.anchoredPosition = new Vector2(start + width / 2f + i * (width + gap), row.Positions[0].y);
+                rect.anchoredPosition = new Vector2(x0 + width / 2f, row.Positions[0].y);
+                x0 += width + gap;
             }
         }
 

@@ -29,6 +29,11 @@
   </Target>
 
   <ItemGroup>
+    <!-- Original button image, drawn by tools/draw_original_button.py -->
+    <EmbeddedResource Include="Resources\OriginalButton.png" LogicalName="StudioQoL.OriginalButton.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 
