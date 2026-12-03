@@ -152,10 +152,19 @@ namespace StudioQoL
             return false;
         }
 
+        private static System.Type _sceneFolders;
+        private static bool _sceneFoldersLooked;
+
         private static object GetTree()
         {
-            var type = AccessTools.TypeByName(SceneFoldersType);
-            return type == null ? null : Traverse.Create(type).Field("_folderTreeView").GetValue();
+            // Looked up once: TypeByName scans every type of every loaded assembly when the name has no assembly, and
+            // this runs every frame while the wheel has folders opened
+            if (!_sceneFoldersLooked)
+            {
+                _sceneFolders = AccessTools.TypeByName(SceneFoldersType);
+                _sceneFoldersLooked = true;
+            }
+            return _sceneFolders == null ? null : Traverse.Create(_sceneFolders).Field("_folderTreeView").GetValue();
         }
 
         private static HashSet<string> GetOpenedNodes(object tree)
