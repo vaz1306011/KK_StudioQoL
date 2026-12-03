@@ -41,6 +41,7 @@ namespace StudioQoL
         internal static ConfigEntry<string> HairColliderKeywords { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> DecensorKey { get; private set; }
+        internal static ConfigEntry<KeyboardShortcut> DumpMaterialsKey { get; private set; }
         internal static ConfigEntry<bool> RemoveFrame { get; private set; }
 
         private void Awake()
@@ -93,6 +94,9 @@ namespace StudioQoL
 
             DecensorKey = Config.Bind("Hotkeys", "Remove mosaic", new KeyboardShortcut(KeyCode.Z, KeyCode.LeftControl, KeyCode.LeftShift),
                 "Hides the mosaic of the scene items (Custom/Pixelate shader, CensorEffectMat* / blur_* materials) without hiding the items themselves. Load the scene again to undo.");
+
+            DumpMaterialsKey = Config.Bind("Hotkeys", "Dump item materials (debug)", new KeyboardShortcut(KeyCode.Z, KeyCode.LeftControl, KeyCode.LeftAlt),
+                "Writes the renderers, materials, shaders and textures of the selected items (all items when none is selected) to the BepInEx log, for finding mosaic that Remove mosaic misses.");
 
             RemoveFrame = Config.Bind("Mosaic", "Remove frame", true,
                 "Remove mosaic also removes the scene's frame image.");
@@ -264,6 +268,18 @@ namespace StudioQoL
                 try
                 {
                     HairColliders.Apply();
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
+            }
+
+            if (DumpMaterialsKey.Value.IsDown())
+            {
+                try
+                {
+                    Decensor.Dump();
                 }
                 catch (System.Exception ex)
                 {

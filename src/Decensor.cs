@@ -71,6 +71,74 @@ namespace StudioQoL
                 : "Removed mosaic: " + hidden + " renderer(s) hidden, " + cleared + " material(s) cleared");
         }
 
+        private static readonly string[] TextureProperties = { "_MainTex", "_AlphaMask", "_DetailMask", "_LineMask", "_NormalMap", "_ColorMask" };
+
+        /// <summary>Debug: writes the renderers, materials, shaders and textures of the selected items (all items when none is selected) to the BepInEx log.</summary>
+        public static void Dump()
+        {
+            if (StudioQoLPlugin.IsTyping()) return;
+
+            var studio = Singleton<Studio.Studio>.Instance;
+            if (studio == null) return;
+
+            var items = studio.dicInfo.Values.OfType<OCIItem>().Where(x => x.objectItem != null).ToList();
+            var selected = new HashSet<TreeNodeObject>(studio.treeNodeCtrl.selectNodes);
+            var targets = items.Where(x => selected.Contains(x.treeNodeObject)).ToList();
+            if (targets.Count == 0) targets = items;
+
+            // Renderers under a child item are listed with that child, not with its parent
+            var owners = items.ToDictionary(x => x.objectItem.transform, x => x);
+
+            var log = StudioQoLPlugin.Logger;
+            foreach (var item in targets)
+            {
+                var root = item.objectItem.transform;
+                log.LogInfo("=== Item: " + (item.treeNodeObject != null ? item.treeNodeObject.textName : "?") + " (group " + item.itemInfo.group
+                            + ", category " + item.itemInfo.category + ", no " + item.itemInfo.no + ")");
+
+                foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (GetOwner(renderer.transform, owners) != item) continue;
+
+                    log.LogInfo("  " + GetPath(renderer.transform, root) + " [" + renderer.GetType().Name + "] enabled=" + renderer.enabled
+                                + " active=" + renderer.gameObject.activeInHierarchy);
+                    foreach (var m in renderer.sharedMaterials)
+                    {
+                        if (m == null)
+                        {
+                            log.LogInfo("    (null material)");
+                            continue;
+                        }
+
+                        var textures = TextureProperties.Where(p => m.HasProperty(p) && m.GetTexture(p) != null)
+                                                        .Select(p => p + "=" + m.GetTexture(p).name).ToArray();
+                        log.LogInfo("    " + (IsCensor(m) ? "[MOSAIC] " : "") + m.name + " | shader=" + (m.shader != null ? m.shader.name : "null")
+                                    + " | queue=" + m.renderQueue + (textures.Length > 0 ? " | " + string.Join(", ", textures) : ""));
+                    }
+                }
+            }
+
+            log.LogMessage("Dumped " + targets.Count + " item(s) to the log");
+        }
+
+        private static OCIItem GetOwner(Transform t, Dictionary<Transform, OCIItem> owners)
+        {
+            for (; t != null; t = t.parent)
+            {
+                if (owners.TryGetValue(t, out var item)) return item;
+            }
+            return null;
+        }
+
+        private static string GetPath(Transform t, Transform stop)
+        {
+            var parts = new List<string>();
+            for (; t != null && t != stop; t = t.parent)
+                parts.Add(t.name);
+            parts.Reverse();
+            return parts.Count == 0 ? "(root)" : string.Join("/", parts.ToArray());
+        }
+
         private static bool IsCensor(Material material)
         {
             if (material == null) return false;
