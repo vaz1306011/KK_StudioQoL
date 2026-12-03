@@ -84,6 +84,7 @@ namespace StudioQoL
 
             // Called by the Refresh thumbnails button and when BrowserFolders notices folder changes
             harmony.PatchAll(typeof(SceneHooks));
+            harmony.PatchAll(typeof(SceneThumbnails));
             harmony.PatchAll(typeof(CharaHooks));
             harmony.PatchAll(typeof(SceneUseHooks));
             harmony.PatchAll(typeof(CharaUseHooks));
@@ -180,6 +181,15 @@ namespace StudioQoL
                 Logger.LogError(ex);
             }
 
+            try
+            {
+                SceneThumbnails.Update();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+
             if (SelectFemaleKey.Value.IsDown())
             {
                 try
@@ -264,14 +274,32 @@ namespace StudioQoL
                 ScenePicker.KeepPageOnDelete();
             }
 
+            [HarmonyPrefix]
+            [HarmonyPriority(Priority.First)]
+            [HarmonyPatch(typeof(Studio.SceneLoadScene), "SetPage")]
+            internal static void SetPagePrefix(Studio.SceneLoadScene __instance, ref int _page)
+            {
+                try
+                {
+                    ScenePageWheel.KeepHeldPage(__instance, ref _page);
+                    SceneThumbnails.BeforeSetPage(__instance, _page);
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
+            }
+
             [HarmonyPostfix]
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "SetPage")]
             internal static void SetPagePostfix(Studio.SceneLoadScene __instance)
             {
                 try
                 {
+                    SceneThumbnails.AfterSetPage(__instance, Traverse.Create(__instance).Field("listPath").GetValue<System.Collections.Generic.List<string>>());
                     ScenePicker.UpdateThumbnailLabels(__instance);
                     ScenePageWheel.Attach(__instance);
+                    ScenePageWheel.PrefetchNeighbour(__instance);
                 }
                 catch (System.Exception ex)
                 {
