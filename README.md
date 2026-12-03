@@ -62,7 +62,7 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - Cards in Favorite / History / Most Used are copies, but they remember where the original file is: when the original is modified (for example overwritten from the Maker), the copy is updated from it the next time the list is opened or the card is loaded from these folders. The copy's modified time (used for sorting) is kept.
 - Starring a card in History / Most Used, or loading a card from Favorite and recording it in History, always records the original card.
 - If the original file is deleted or moved, the existing copy is kept. The links are stored in `BepInEx/cache/KK_StudioQoL.links.tsv`. Copies made before this feature existed have no link and are not synced.
-- While Favorite / History / Most Used is selected, a **Go to original** button appears below Random: it switches the folder tree to the folder of the selected card's original and selects it there. Copies without a link, or whose original is gone, show a message instead.
+- When a card in Favorite / History / Most Used is selected, an **Original** button appears next to the game's buttons (scene panel: after Load / Import / Cancel; character list: after Load / Change): it switches the folder tree to the folder of the card's original and selects it there. It is greyed out for copies without a link or whose original is gone.
 
 ## Scene load panel
 
