@@ -343,6 +343,32 @@ namespace StudioQoL
             {
                 Record("scene", () => ScenePicker.GetSelectedPath(Traverse.Create(__instance)));
             }
+
+            // Runs after BrowserFolders moved the save into the folder picked in the tree. Favorite / History /
+            // Most Used hold copies that get deleted (unstarring, or past the card limit), a scene saved there would
+            // be lost, so save it to the default scene folder instead.
+            [HarmonyPrefix]
+            [HarmonyPriority(Priority.Last)]
+            [HarmonyPatch(typeof(Studio.SceneInfo), nameof(Studio.SceneInfo.Save), typeof(string))]
+            internal static void SaveScenePrefix(ref string _path)
+            {
+                try
+                {
+                    if (string.IsNullOrEmpty(_path)) return;
+                    var folder = SubfolderPicker.Normalize(System.IO.Path.GetDirectoryName(_path));
+                    if (folder != SubfolderPicker.Normalize(Favorites.GetFolder("scene"))
+                        && folder != SubfolderPicker.Normalize(History.GetFolder("scene"))
+                        && folder != SubfolderPicker.Normalize(MostUsed.GetFolder("scene"))) return;
+
+                    var target = System.IO.Path.Combine(System.IO.Path.Combine(System.IO.Path.Combine(Paths.GameRootPath, "UserData"), "studio"), "scene");
+                    System.IO.Directory.CreateDirectory(target);
+                    _path = System.IO.Path.Combine(target, System.IO.Path.GetFileName(_path));
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
+            }
         }
 
         private static class CharaUseHooks

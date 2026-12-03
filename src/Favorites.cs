@@ -33,7 +33,7 @@ namespace StudioQoL
             return null;
         }
 
-        private static string GetFolder(string kind)
+        internal static string GetFolder(string kind)
         {
             return Path.Combine(Path.Combine(Path.Combine(Paths.GameRootPath, "UserData"), FolderName), kind);
         }
