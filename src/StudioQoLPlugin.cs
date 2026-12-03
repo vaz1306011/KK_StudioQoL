@@ -161,6 +161,15 @@ namespace StudioQoL
             {
                 Logger.LogError(ex);
             }
+
+            try
+            {
+                SceneLoadPanel.LateUpdate();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
         }
 
         private void Update()

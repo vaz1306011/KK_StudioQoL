@@ -15,9 +15,12 @@ namespace StudioQoL
         private static readonly List<RaycastResult> Hits = new List<RaycastResult>();
         private static readonly Vector3[] Corners = new Vector3[4];
 
+        private static SceneLoadScene _closing;
+
         /// <summary>Esc with no panel open closes the whole load window, like its Close button.</summary>
         public static void Update()
         {
+            _closing = null;
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
 
             var scene = Object.FindObjectOfType<SceneLoadScene>();
@@ -32,7 +35,18 @@ namespace StudioQoL
             var manager = Manager.Scene.Instance;
             if (manager != null && (manager.IsNowLoading || manager.AddSceneName != scene.gameObject.scene.name)) return;
 
-            traverse.Method("OnClickClose").GetValue();
+            _closing = scene;
+        }
+
+        /// <summary>
+        /// Closed only after every Update, or the studio's own shortcuts would see no window open in the same frame
+        /// and take the Esc as asking to quit the game.
+        /// </summary>
+        public static void LateUpdate()
+        {
+            var scene = _closing;
+            _closing = null;
+            if (scene != null) Traverse.Create(scene).Method("OnClickClose").GetValue();
         }
 
         /// <summary>Called whenever the panel opens, watches clicks until it closes.</summary>
