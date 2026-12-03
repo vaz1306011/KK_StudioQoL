@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using Studio;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace StudioQoL
 {
@@ -55,17 +57,31 @@ namespace StudioQoL
                 cleared += ClearMixed(renderer, materials, censored);
             }
 
-            if (StudioQoLPlugin.RemoveFrame.Value)
-            {
-                var frame = Object.FindObjectOfType<FrameCtrl>();
-                if (frame != null) frame.Load("");
-            }
+            if (StudioQoLPlugin.RemoveFrame.Value) HideFrame();
 
             var objects = HideNamedObjects(studio);
 
             // Log only: an on-screen message would show up in the screenshot or video being taken
             StudioQoLPlugin.Logger.LogInfo("Removed mosaic: " + hidden + " renderer(s) hidden, " + cleared + " material(s) cleared, "
                                            + objects + " named object(s) hidden");
+        }
+
+        private static FrameCtrl _frame;
+
+        /// <summary>
+        /// Turns off the frame image and the UI camera drawing it. FrameCtrl.Load("") isn't used: its Release runs Resources.UnloadUnusedAssets,
+        /// which stalls the game for a moment, and it clears sceneInfo.frame so saving the scene afterwards would lose the frame.
+        /// </summary>
+        private static void HideFrame()
+        {
+            if (_frame == null) _frame = Object.FindObjectOfType<FrameCtrl>();
+            if (_frame == null) return;
+
+            var traverse = Traverse.Create(_frame);
+            var image = traverse.Field("imageFrame").GetValue<RawImage>();
+            var camera = traverse.Field("cameraUI").GetValue<Camera>();
+            if (image != null) image.enabled = false;
+            if (camera != null) camera.enabled = false;
         }
 
         /// <summary>
@@ -218,12 +234,22 @@ namespace StudioQoL
         private const string AlphaProperty = "_alpha";
         private const string PixelSizeProperty = "_PixelSize";
 
+        private static Shader _alphaShader;
+
+        // Item shaders come from asset bundles, Shader.Find only sees them once one is loaded. Searching every loaded shader is slow,
+        // so the result is kept for the following materials and presses
+        private static Shader FindAlphaShader()
+        {
+            if (_alphaShader == null)
+                _alphaShader = Shader.Find(AlphaShader) ?? Resources.FindObjectsOfTypeAll<Shader>().FirstOrDefault(s => s.name == AlphaShader);
+            return _alphaShader;
+        }
+
         private static bool MakeInvisible(Material material)
         {
             if (material.shader != null && material.shader.name == AlphaShader && material.GetFloat(AlphaProperty) == 0f) return false;
 
-            // Item shaders come from asset bundles, Shader.Find only sees them once one is loaded
-            var alpha = Shader.Find(AlphaShader) ?? Resources.FindObjectsOfTypeAll<Shader>().FirstOrDefault(s => s.name == AlphaShader);
+            var alpha = FindAlphaShader();
             if (alpha != null)
             {
                 material.shader = alpha;
