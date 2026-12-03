@@ -283,6 +283,7 @@ namespace StudioQoL
                 try
                 {
                     ScenePageWheel.KeepHeldPage(__instance, ref _page);
+                    SceneThumbnails.BeforeSetPage(__instance, _page);
                 }
                 catch (System.Exception ex)
                 {

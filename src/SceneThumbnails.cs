@@ -13,17 +13,19 @@ namespace StudioQoL
     /// <summary>
     /// Makes changing pages in the scene load list smooth. The game's SetPage reads and decodes the 12 thumbnails from
     /// disk every time, never frees the old ones, and then runs Resources.UnloadUnusedAssets and GC.Collect, which
-    /// stalls a frame for a long time once a scene is loaded. Here thumbnails are kept in a small cache, freed when
-    /// they drop out of it, the pages next to the current one are read in the background and decoded a few per frame,
-    /// and the unload / collect calls are left out.
+    /// stalls a frame for a long time once a scene is loaded. Here thumbnails are decoded on worker threads (in
+    /// parallel when a page is shown that was not ready, ahead of time for the pages next to it), shrunk when they are
+    /// large, kept in a small cache and freed when they drop out of it, and the unload / collect calls are left out.
     /// </summary>
     internal static class SceneThumbnails
     {
         private const int ThumbnailsPerPage = 12;
         // Current page, the ones before and after it and a few pages of history
         private const int Capacity = ThumbnailsPerPage * 8;
-        // Prefetched thumbnails decoded per frame, each is a small PNG
-        private const int DecodesPerFrame = 3;
+        // Some cards carry a 1600x900 screenshot as thumbnail; this is still sharp in the load panel's preview
+        private const int MaxWidth = 640;
+        // Time spent per frame turning decoded thumbnails into textures
+        private const double UploadBudgetMs = 3.0;
 
         private static readonly byte[] PngSignature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
 
@@ -33,22 +35,70 @@ namespace StudioQoL
             public Texture2D Texture;
         }
 
+        /// <summary>A thumbnail decoded on a worker thread, or only read when the decoder does not handle its format.</summary>
+        private class Decoded
+        {
+            public byte[] Png;
+            public int Width;
+            public int Height;
+            public Color32[] Pixels;
+        }
+
         // Most recently used first
         private static readonly LinkedList<Entry> _lru = new LinkedList<Entry>();
         private static readonly Dictionary<string, LinkedListNode<Entry>> _cache = new Dictionary<string, LinkedListNode<Entry>>();
 
-        // Files to read in the background, and what was read: key -> PNG bytes (null when the file is not a PNG)
+        // Prefetch: keys still wanted, and what the workers decoded, waiting to become textures
         private static readonly object _lock = new object();
-        private static readonly Queue<KeyValuePair<string, string>> _toRead = new Queue<KeyValuePair<string, string>>();
-        private static readonly Dictionary<string, byte[]> _read = new Dictionary<string, byte[]>();
         private static readonly HashSet<string> _queued = new HashSet<string>();
-        private static bool _reading;
+        private static readonly Dictionary<string, Decoded> _decoded = new Dictionary<string, Decoded>();
 
         // Cache key: the same path holds another card once the file is overwritten
         private static string KeyOf(string path)
         {
             var info = new FileInfo(path);
             return SubfolderPicker.Normalize(path) + "|" + (info.Exists ? info.Length + "|" + info.LastWriteTimeUtc.Ticks : "-");
+        }
+
+        /// <summary>Reads and decodes a thumbnail, safe on any thread.</summary>
+        private static Decoded Decode(string path)
+        {
+            var png = ReadPng(path);
+            if (png == null) return null;
+
+            var decoded = new Decoded { Png = png };
+            try
+            {
+                if (PngDecoder.TryDecode(png, MaxWidth, out decoded.Width, out decoded.Height, out decoded.Pixels)) decoded.Png = null;
+                else decoded.Pixels = null;
+            }
+            catch (Exception)
+            {
+                // Left to Texture2D.LoadImage
+                decoded.Pixels = null;
+            }
+            return decoded;
+        }
+
+        private static Texture2D CreateTexture(Decoded decoded)
+        {
+            if (decoded == null) return null;
+            if (decoded.Pixels == null)
+            {
+                var width = 0;
+                var height = 0;
+                return PngAssist.ChangeTextureFromPngByte(decoded.Png, ref width, ref height);
+            }
+
+            var texture = new Texture2D(decoded.Width, decoded.Height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(decoded.Pixels);
+            texture.Apply(false);
+            return texture;
+        }
+
+        private static bool IsCached(string key)
+        {
+            return _cache.TryGetValue(key, out var node) && node.Value.Texture != null;
         }
 
         /// <summary>Replaces PngAssist.LoadTexture in SceneLoadScene.SetPage.</summary>
@@ -67,23 +117,21 @@ namespace StudioQoL
                 Forget(node);
             }
 
-            byte[] bytes;
+            Decoded decoded;
             lock (_lock)
             {
-                if (_read.TryGetValue(key, out bytes)) _read.Remove(key);
+                if (_decoded.TryGetValue(key, out decoded)) _decoded.Remove(key);
             }
-            return Add(key, bytes ?? ReadPng(path));
+            return Add(key, decoded ?? Decode(path));
         }
 
-        private static Texture2D Add(string key, byte[] bytes)
+        private static Texture2D Add(string key, Decoded decoded)
         {
-            if (bytes == null) return null;
-
-            var width = 0;
-            var height = 0;
-            var texture = PngAssist.ChangeTextureFromPngByte(bytes, ref width, ref height);
+            var texture = CreateTexture(decoded);
             if (texture == null) return null;
 
+            // An entry whose texture was destroyed elsewhere
+            if (_cache.TryGetValue(key, out var old)) Forget(old);
             var node = _lru.AddFirst(new Entry { Key = key, Texture = texture });
             _cache[key] = node;
             return texture;
@@ -112,8 +160,71 @@ namespace StudioQoL
         }
 
         /// <summary>
-        /// Called after SetPage: frees thumbnails that dropped out of the cache, and starts reading the pages before
-        /// and after this one so the next page change only has to show them.
+        /// Called before SetPage: decodes the thumbnails of the page that are not ready yet, all at once on the worker
+        /// threads, so SetPage only has to show them.
+        /// </summary>
+        public static void BeforeSetPage(SceneLoadScene scene, int page)
+        {
+            var traverse = Traverse.Create(scene);
+            var paths = traverse.Field("listPath").GetValue<List<string>>();
+            var pageNum = traverse.Field("pageNum").GetValue<int>();
+            if (paths == null || pageNum <= 0) return;
+            page = Mathf.Clamp(page, 0, pageNum - 1);
+
+            var missing = new List<KeyValuePair<string, string>>();
+            lock (_lock)
+            {
+                for (var i = page * ThumbnailsPerPage; i < (page + 1) * ThumbnailsPerPage && i < paths.Count; i++)
+                {
+                    string key;
+                    try
+                    {
+                        key = KeyOf(paths[i]);
+                    }
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+                    if (IsCached(key) || _decoded.ContainsKey(key)) continue;
+                    missing.Add(new KeyValuePair<string, string>(key, paths[i]));
+                }
+            }
+            if (missing.Count == 0) return;
+
+            var results = new Decoded[missing.Count];
+            var remaining = missing.Count;
+            using (var done = new ManualResetEvent(false))
+            {
+                for (var i = 0; i < missing.Count; i++)
+                {
+                    var index = i;
+                    Workers.Run(true, () =>
+                    {
+                        try
+                        {
+                            results[index] = Decode(missing[index].Value);
+                        }
+                        catch (Exception)
+                        {
+                            // Load reads it again on the main thread and the game sees the error as before
+                        }
+                        if (Interlocked.Decrement(ref remaining) == 0) done.Set();
+                    });
+                }
+                // Whatever is not done by then is loaded the usual way
+                done.WaitOne(3000);
+            }
+
+            lock (_lock)
+            {
+                for (var i = 0; i < missing.Count; i++)
+                    if (results[i] != null) _decoded[missing[i].Key] = results[i];
+            }
+        }
+
+        /// <summary>
+        /// Called after SetPage: frees thumbnails that dropped out of the cache, and starts decoding the pages around
+        /// this one so the next page change only has to show them.
         /// </summary>
         public static void AfterSetPage(SceneLoadScene scene, List<string> paths)
         {
@@ -149,8 +260,8 @@ namespace StudioQoL
         }
 
         /// <summary>
-        /// Reads the cards' thumbnails in the background, they are decoded a few per frame afterwards. Replaces what
-        /// was waiting to be read: only the latest pages matter.
+        /// Decodes the cards' thumbnails on the worker threads, they become textures a few per frame afterwards.
+        /// Unless appending, drops what was waiting: only the latest pages matter.
         /// </summary>
         public static void Prefetch(List<string> paths, bool append = false)
         {
@@ -166,64 +277,47 @@ namespace StudioQoL
                 {
                     continue;
                 }
-                if (!_cache.ContainsKey(key)) items.Add(new KeyValuePair<string, string>(key, path));
+                if (!IsCached(key)) items.Add(new KeyValuePair<string, string>(key, path));
             }
 
             lock (_lock)
             {
                 if (!append)
                 {
-                    _toRead.Clear();
                     _queued.Clear();
-                    // Read but not decoded yet and no longer wanted
+                    // Decoded but not made into a texture yet and no longer wanted
                     var keep = new HashSet<string>();
                     foreach (var item in items) keep.Add(item.Key);
                     var stale = new List<string>();
-                    foreach (var key in _read.Keys)
+                    foreach (var key in _decoded.Keys)
                         if (!keep.Contains(key)) stale.Add(key);
-                    foreach (var key in stale) _read.Remove(key);
+                    foreach (var key in stale) _decoded.Remove(key);
                 }
 
                 foreach (var item in items)
                 {
-                    if (_read.ContainsKey(item.Key) || !_queued.Add(item.Key)) continue;
-                    _toRead.Enqueue(item);
-                }
-
-                if (_reading || _toRead.Count == 0) return;
-                _reading = true;
-            }
-            ThreadPool.QueueUserWorkItem(_ => ReadQueued());
-        }
-
-        private static void ReadQueued()
-        {
-            while (true)
-            {
-                KeyValuePair<string, string> item;
-                lock (_lock)
-                {
-                    if (_toRead.Count == 0)
+                    if (_decoded.ContainsKey(item.Key) || !_queued.Add(item.Key)) continue;
+                    var key = item.Key;
+                    var path = item.Value;
+                    Workers.Run(false, () =>
                     {
-                        _reading = false;
-                        return;
-                    }
-                    item = _toRead.Dequeue();
-                }
+                        // Dropped by a newer prefetch while waiting
+                        lock (_lock)
+                            if (!_queued.Contains(key)) return;
 
-                byte[] bytes = null;
-                try
-                {
-                    bytes = ReadPng(item.Value);
-                }
-                catch (Exception)
-                {
-                    // Decoded normally if the page is shown, which logs the problem
-                }
+                        Decoded decoded = null;
+                        try
+                        {
+                            decoded = Decode(path);
+                        }
+                        catch (Exception)
+                        {
+                            // Decoded normally if the page is shown, which logs the problem
+                        }
 
-                lock (_lock)
-                {
-                    if (_queued.Remove(item.Key) && bytes != null) _read[item.Key] = bytes;
+                        lock (_lock)
+                            if (_queued.Remove(key) && decoded != null) _decoded[key] = decoded;
+                    });
                 }
             }
         }
@@ -234,48 +328,50 @@ namespace StudioQoL
 
         /// <summary>
         /// Finds the first of <paramref name="folders"/> that has cards, in the background, lists it the way the game
-        /// sorts it (newest first) and prefetches its first page, or its last one when <paramref name="lastPage"/> is
-        /// set, for the wheel moving into it.
+        /// does (newest first, without cards shorter than the list minimum) and prefetches its first page, or its last
+        /// one when <paramref name="lastPage"/> is set, for the wheel moving into it.
         /// </summary>
         public static void PrefetchFolder(List<string> folders, bool lastPage)
         {
-            ThreadPool.QueueUserWorkItem(_ =>
+            var minDuration = StudioQoLPlugin.ListMinDuration.Value;
+            Workers.Run(false, () =>
             {
-                try
+                foreach (var folder in folders)
                 {
-                    foreach (var folder in folders)
+                    string[] cards;
+                    try
                     {
-                        string[] cards;
-                        try
-                        {
-                            cards = Directory.GetFiles(folder, "*.png");
-                        }
-                        catch (Exception)
-                        {
-                            continue;
-                        }
-                        if (cards.Length == 0) continue;
-
-                        var files = new List<KeyValuePair<DateTime, string>>();
-                        foreach (var file in cards)
-                            files.Add(new KeyValuePair<DateTime, string>(File.GetLastWriteTime(file), file));
-                        files.Sort((a, b) => b.Key.CompareTo(a.Key));
-
-                        var start = lastPage ? (files.Count - 1) / ThumbnailsPerPage * ThumbnailsPerPage : 0;
-                        var page = new List<string>();
-                        for (var i = start; i < files.Count && i < start + ThumbnailsPerPage; i++) page.Add(files[i].Value);
-                        lock (_lock) _folderPages.Add(page);
-                        return;
+                        cards = Directory.GetFiles(folder, "*.png");
                     }
-                }
-                catch (Exception)
-                {
-                    // Only a prefetch
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+
+                    var files = new List<KeyValuePair<DateTime, string>>();
+                    foreach (var file in cards)
+                    {
+                        if (minDuration > 0f)
+                        {
+                            var duration = SceneDurations.Get(file, true, out _);
+                            if (duration == null || duration.Value < minDuration) continue;
+                        }
+                        files.Add(new KeyValuePair<DateTime, string>(File.GetLastWriteTime(file), file));
+                    }
+                    // The wheel skips folders with nothing left in the list too
+                    if (files.Count == 0) continue;
+                    files.Sort((a, b) => b.Key.CompareTo(a.Key));
+
+                    var start = lastPage ? (files.Count - 1) / ThumbnailsPerPage * ThumbnailsPerPage : 0;
+                    var page = new List<string>();
+                    for (var i = start; i < files.Count && i < start + ThumbnailsPerPage; i++) page.Add(files[i].Value);
+                    lock (_lock) _folderPages.Add(page);
+                    return;
                 }
             });
         }
 
-        /// <summary>Called every frame: decodes a few thumbnails read in the background.</summary>
+        /// <summary>Called every frame: turns thumbnails decoded in the background into textures, within a small time budget.</summary>
         public static void Update()
         {
             List<List<string>> folderPages = null;
@@ -290,20 +386,21 @@ namespace StudioQoL
             if (folderPages != null)
                 foreach (var folderPage in folderPages) Prefetch(folderPage, true);
 
-            for (var i = 0; i < DecodesPerFrame; i++)
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (watch.Elapsed.TotalMilliseconds < UploadBudgetMs)
             {
                 string key;
-                byte[] bytes;
+                Decoded decoded;
                 lock (_lock)
                 {
-                    if (_read.Count == 0) return;
-                    var e = _read.GetEnumerator();
+                    if (_decoded.Count == 0) return;
+                    var e = _decoded.GetEnumerator();
                     e.MoveNext();
                     key = e.Current.Key;
-                    bytes = e.Current.Value;
-                    _read.Remove(key);
+                    decoded = e.Current.Value;
+                    _decoded.Remove(key);
                 }
-                if (!_cache.ContainsKey(key)) Add(key, bytes);
+                if (!IsCached(key)) Add(key, decoded);
             }
         }
 
