@@ -31,6 +31,8 @@
   <ItemGroup>
     <!-- Original button image, drawn by tools/draw_original_button.py -->
     <EmbeddedResource Include="Resources\OriginalButton.png" LogicalName="StudioQoL.OriginalButton.png" />
+    <!-- Wide one for the character list, drawn by tools/draw_original_button_wide.py -->
+    <EmbeddedResource Include="Resources\OriginalButtonWide.png" LogicalName="StudioQoL.OriginalButtonWide.png" />
   </ItemGroup>
 
   <ItemGroup>
