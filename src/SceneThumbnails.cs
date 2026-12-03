@@ -191,7 +191,6 @@ namespace StudioQoL
             }
             if (missing.Count == 0) return;
 
-            var watch = System.Diagnostics.Stopwatch.StartNew();
             var results = new Decoded[missing.Count];
             var remaining = missing.Count;
             using (var done = new ManualResetEvent(false))
@@ -215,7 +214,6 @@ namespace StudioQoL
                 // Whatever is not done by then is loaded the usual way
                 done.WaitOne(3000);
             }
-            StudioQoLPlugin.Logger.LogDebug($"Thumbnails not ready: {missing.Count}, decoded in {watch.Elapsed.TotalMilliseconds:0.0} ms");
 
             lock (_lock)
             {

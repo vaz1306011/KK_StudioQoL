@@ -277,9 +277,8 @@ namespace StudioQoL
             [HarmonyPrefix]
             [HarmonyPriority(Priority.First)]
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "SetPage")]
-            internal static void SetPagePrefix(Studio.SceneLoadScene __instance, ref int _page, out System.Diagnostics.Stopwatch __state)
+            internal static void SetPagePrefix(Studio.SceneLoadScene __instance, ref int _page)
             {
-                __state = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
                     ScenePageWheel.KeepHeldPage(__instance, ref _page);
@@ -293,7 +292,7 @@ namespace StudioQoL
 
             [HarmonyPostfix]
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "SetPage")]
-            internal static void SetPagePostfix(Studio.SceneLoadScene __instance, System.Diagnostics.Stopwatch __state)
+            internal static void SetPagePostfix(Studio.SceneLoadScene __instance)
             {
                 try
                 {
@@ -301,7 +300,6 @@ namespace StudioQoL
                     ScenePicker.UpdateThumbnailLabels(__instance);
                     ScenePageWheel.Attach(__instance);
                     ScenePageWheel.PrefetchNeighbour(__instance);
-                    Logger.LogDebug($"SetPage {Studio.SceneLoadScene.page}: {__state.Elapsed.TotalMilliseconds:0.0} ms");
                 }
                 catch (System.Exception ex)
                 {

@@ -77,9 +77,7 @@ namespace StudioQoL
                 return;
             }
 
-            var watch = System.Diagnostics.Stopwatch.StartNew();
             SwitchFolder(scene, step);
-            StudioQoLPlugin.Logger.LogDebug($"Wheel folder switch: {watch.Elapsed.TotalMilliseconds:0.0} ms");
         }
 
         /// <summary>
