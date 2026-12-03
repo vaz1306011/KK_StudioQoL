@@ -61,9 +61,38 @@ namespace StudioQoL
                 if (frame != null) frame.Load("");
             }
 
-            StudioQoLPlugin.Logger.LogMessage(hidden + cleared == 0
-                ? "No mosaic found in the scene"
-                : "Removed mosaic: " + hidden + " renderer(s) hidden, " + cleared + " material(s) cleared");
+            var objects = HideNamedObjects(studio);
+
+            // Log only: an on-screen message would show up in the screenshot or video being taken
+            StudioQoLPlugin.Logger.LogInfo("Removed mosaic: " + hidden + " renderer(s) hidden, " + cleared + " material(s) cleared, "
+                                           + objects + " named object(s) hidden");
+        }
+
+        /// <summary>
+        /// Hides the folders and items whose workspace name contains one of the Hidden object names, such as a watermark folder holding
+        /// an image plate. Only the GameObject is turned off, the workspace visibility isn't changed so it isn't saved to the scene.
+        /// </summary>
+        private static int HideNamedObjects(Studio.Studio studio)
+        {
+            var keywords = StudioQoLPlugin.HiddenNames.Value.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
+            if (keywords.Length == 0) return 0;
+
+            var count = 0;
+            foreach (var info in studio.dicInfo.Values)
+            {
+                var name = info.treeNodeObject != null ? info.treeNodeObject.textName : null;
+                if (string.IsNullOrEmpty(name)) continue;
+                if (!keywords.Any(k => name.IndexOf(k, System.StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+
+                var target = info is OCIFolder folder ? folder.objectItem
+                    : info is OCIItem item ? item.objectItem
+                    : null;
+                if (target == null || !target.activeSelf) continue;
+
+                target.SetActive(false);
+                count++;
+            }
+            return count;
         }
 
         /// <summary>

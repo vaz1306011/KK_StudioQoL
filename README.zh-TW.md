@@ -94,6 +94,8 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 - 只隱藏馬賽克本身，道具不會被隱藏；子物件帶有馬賽克、或自帶馬賽克網格的道具不會整個消失。
 - 不會存進場景，重載場景後馬賽克會恢復。
 - 同時會移除場景的邊框圖，F1 設定 `Mosaic > Remove frame` 可關閉；`Hotkeys > Remove mosaic` 可更改快捷鍵。
+- 同時隱藏工作區名稱含有 `watermark`（不分大小寫）的資料夾和道具，連同底下所有東西；`Mosaic > Hidden object names` 可更改名稱（逗號分隔）。
+- 不會在畫面上跳通知，結果只寫進 BepInEx log。
 
 ## 需求
 

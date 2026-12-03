@@ -94,6 +94,8 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - Only the mosaic is hidden, the items themselves stay visible. An item whose child item carries the mosaic, or that comes with its own mosaic mesh, is not hidden as a whole.
 - Nothing is saved to the scene, reloading the scene brings the mosaic back.
 - Also removes the scene's frame image, turn this off with the F1 setting `Mosaic > Remove frame`. Change the hotkey with `Hotkeys > Remove mosaic`.
+- Also hides the folders and items whose workspace name contains `watermark` (case insensitive), together with everything under them. Change the names with `Mosaic > Hidden object names` (comma separated).
+- No on-screen message is shown, the result is only written to the BepInEx log.
 
 ## Requirements
 

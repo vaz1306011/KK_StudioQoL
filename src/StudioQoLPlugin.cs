@@ -43,6 +43,7 @@ namespace StudioQoL
         internal static ConfigEntry<KeyboardShortcut> DecensorKey { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> DumpMaterialsKey { get; private set; }
         internal static ConfigEntry<bool> RemoveFrame { get; private set; }
+        internal static ConfigEntry<string> HiddenNames { get; private set; }
 
         private void Awake()
         {
@@ -100,6 +101,9 @@ namespace StudioQoL
 
             RemoveFrame = Config.Bind("Mosaic", "Remove frame", true,
                 "Remove mosaic also removes the scene's frame image.");
+
+            HiddenNames = Config.Bind("Mosaic", "Hidden object names", "watermark",
+                "Comma separated. Remove mosaic also hides the folders and items whose name in the workspace contains any of these (case insensitive), together with everything under them. Leave empty to hide none.");
 
             SceneDurations.Load(System.IO.Path.Combine(Paths.CachePath, "KK_StudioQoL.durations.tsv"));
 
