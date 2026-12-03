@@ -17,11 +17,62 @@ namespace StudioQoL
 
         private static SceneLoadScene _closing;
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int key);
+
+        private const int VkEscape = 0x1B;
+        private static bool _physicalWasDown;
+        private static int _physicalPressFrame = -1;
+        private static int _lastUnityPressFrame = -10;
+
+        /// <summary>
+        /// Esc was pressed this frame. With the mouse over the folder tree of Browser Folders, KKAPI's EatInputInRect
+        /// resets Unity's input and the key never shows up there, so a press of the physical key that Unity still
+        /// hasn't reported a couple of frames later counts too.
+        /// </summary>
+        private static bool _escPressed;
+
+        private static void ReadEsc()
+        {
+            _escPressed = false;
+
+            bool physical;
+            try
+            {
+                physical = Application.isFocused && (GetAsyncKeyState(VkEscape) & 0x8000) != 0;
+            }
+            catch (System.Exception)
+            {
+                physical = false;
+            }
+            var physicalEdge = physical && !_physicalWasDown;
+            _physicalWasDown = physical;
+
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                _escPressed = true;
+                _lastUnityPressFrame = Time.frameCount;
+                _physicalPressFrame = -1;
+                return;
+            }
+
+            // Unity saw this press already, or is still seeing it
+            if (Input.GetKey(KeyCode.Escape)) _physicalPressFrame = -1;
+            else if (physicalEdge && Time.frameCount - _lastUnityPressFrame > 3) _physicalPressFrame = Time.frameCount;
+
+            if (_physicalPressFrame >= 0 && Time.frameCount - _physicalPressFrame >= 2)
+            {
+                _physicalPressFrame = -1;
+                _escPressed = true;
+            }
+        }
+
         /// <summary>Esc with no panel open closes the whole load window, like its Close button.</summary>
         public static void Update()
         {
             _closing = null;
-            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            ReadEsc();
+            if (!_escPressed) return;
 
             var scene = Object.FindObjectOfType<SceneLoadScene>();
             if (scene == null) return;
@@ -82,7 +133,7 @@ namespace StudioQoL
                         // Not interactable while a scene is loading, and left alone under the delete confirmation
                         if ((group == null || group.interactable) && IsOnTop(scene))
                         {
-                            if (Input.GetKeyDown(KeyCode.Escape))
+                            if (_escPressed)
                             {
                                 traverse.Method("OnClickCancel").GetValue();
                             }
