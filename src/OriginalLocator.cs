@@ -11,8 +11,8 @@ using UnityEngine.UI;
 namespace StudioQoL
 {
     /// <summary>
-    /// "Original" button next to the game's own buttons (scene panel: Load / Import / [Original] / Cancel, character list: Load /
-    /// Change) while a card in Favorite / History / Most Used is selected: switches the BrowserFolders tree to the
+    /// "Original" button next to the game's own buttons (scene panel: Load / Import / [Original] / Cancel, character list:
+    /// under Load / Change and the buttons other plugins add below them) while a card in Favorite / History / Most Used is selected: switches the BrowserFolders tree to the
     /// folder of the card the copy came from and selects it there.
     /// </summary>
     internal static class OriginalLocator
@@ -99,9 +99,11 @@ namespace StudioQoL
         {
             var traverse = Traverse.Create(list);
             var sort = traverse.Field("charaFileSort").GetValue<CharaFileSort>();
-            var button = GetButton(traverse.Field("buttonChange").GetValue<Button>(), null, null, null,
-                () => Locate(_charaBrowser, false, CharaPicker.GetSelectedPath(list)));
+            var change = traverse.Field("buttonChange").GetValue<Button>();
+            var button = GetButton(change, null, null, null,
+                () => Locate(_charaBrowser, false, CharaPicker.GetSelectedPath(list)), false);
             if (button == null) return;
+            PlaceBelow(button, change);
 
             var file = sort?.selectPath;
             if (string.IsNullOrEmpty(file))
@@ -141,7 +143,7 @@ namespace StudioQoL
         /// The button, made once per list as a copy of <paramref name="template"/> in the same row of buttons, placed
         /// before <paramref name="insertBefore"/> or at the end. <paramref name="alignRight"/> is kept at the right edge.
         /// </summary>
-        private static Button GetButton(Button template, Button insertBefore, Button alignRight, Dictionary<Transform, ConfigEntry<bool>> settings, System.Action onClick)
+        private static Button GetButton(Button template, Button insertBefore, Button alignRight, Dictionary<Transform, ConfigEntry<bool>> settings, System.Action onClick, bool inRow = true)
         {
             if (template == null) return null;
 
@@ -166,6 +168,11 @@ namespace StudioQoL
             });
 
             SetLabel(button);
+            if (!inRow)
+            {
+                LogLayout(parent);
+                return button;
+            }
 
             // The buttons on the same line as the template
             var y = ((RectTransform)template.transform).anchoredPosition.y;
@@ -344,6 +351,45 @@ namespace StudioQoL
                 x0 += width + gap;
             }
         }
+
+        /// <summary>
+        /// Character list: the button goes under the lowest button of the column <paramref name="template"/> is in
+        /// (Load / Change, and buttons other plugins add below them like the body swap one), half its width and
+        /// centred. Done on every update since other plugins may add their buttons later.
+        /// </summary>
+        private static void PlaceBelow(Button button, Button template)
+        {
+            var rect = (RectTransform)button.transform;
+            var reference = (RectTransform)template.transform;
+            var parent = reference.parent;
+
+            var column = parent.GetComponentsInChildren<Button>(true)
+                .Where(x => x != button && x.transform.parent == parent && x.gameObject.activeSelf)
+                .Select(x => (RectTransform)x.transform)
+                .Where(x => x.anchorMin == reference.anchorMin && x.anchorMax == reference.anchorMax && Mathf.Abs(Left(x) - Left(reference)) < 1f)
+                .OrderByDescending(x => x.anchoredPosition.y)
+                .ToList();
+            if (column.Count == 0) return;
+
+            // Same gap as between the column's buttons
+            var gap = 10f;
+            for (var i = 1; i < column.Count; i++)
+                gap = Mathf.Min(gap, Bottom(column[i - 1]) - Top(column[i]));
+            if (gap < 0f) gap = 4f;
+
+            var lowest = column[column.Count - 1];
+            var width = reference.sizeDelta.x / 2f;
+            var height = reference.sizeDelta.y;
+            rect.anchorMin = reference.anchorMin;
+            rect.anchorMax = reference.anchorMax;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(Left(reference) + reference.sizeDelta.x / 2f, Bottom(lowest) - gap - height / 2f);
+        }
+
+        private static float Left(RectTransform rect) => rect.anchoredPosition.x - rect.pivot.x * rect.sizeDelta.x;
+        private static float Top(RectTransform rect) => rect.anchoredPosition.y + (1f - rect.pivot.y) * rect.sizeDelta.y;
+        private static float Bottom(RectTransform rect) => rect.anchoredPosition.y - rect.pivot.y * rect.sizeDelta.y;
 
         /// <summary>For adjusting the position: where the game's buttons are.</summary>
         private static void LogLayout(Transform parent)
