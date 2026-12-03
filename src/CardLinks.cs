@@ -50,6 +50,15 @@ namespace StudioQoL
             return _links.TryGetValue(SubfolderPicker.Normalize(file), out var link) && File.Exists(link.Original) ? link.Original : file;
         }
 
+        /// <summary>The original card of a linked copy, null when there is no link or the original is gone.</summary>
+        internal static string GetOriginal(string copy)
+        {
+            if (string.IsNullOrEmpty(copy)) return null;
+
+            Load();
+            return _links.TryGetValue(SubfolderPicker.Normalize(copy), out var link) && File.Exists(link.Original) ? link.Original : null;
+        }
+
         /// <summary>Records that <paramref name="copy"/> was just copied from <paramref name="original"/>.</summary>
         internal static void Set(string copy, string original)
         {

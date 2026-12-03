@@ -318,6 +318,7 @@ namespace StudioQoL
                 {
                     ScenePicker.UpdateDurationLabel(__instance);
                     ScenePicker.UpdateStar(__instance);
+                    OriginalLocator.UpdateScene(__instance);
                     SceneLoadPanel.Watch(__instance);
                 }
                 catch (System.Exception ex)
@@ -422,6 +423,7 @@ namespace StudioQoL
                     CharaPicker.SortUsageByTime(__instance);
                     // The game clears the preview when the list is rebuilt
                     CharaPicker.UpdateStar(__instance);
+                    OriginalLocator.UpdateChara(__instance);
                 }
                 catch (System.Exception ex)
                 {
@@ -437,6 +439,7 @@ namespace StudioQoL
                 try
                 {
                     CharaPicker.UpdateStar(__instance);
+                    OriginalLocator.UpdateChara(__instance);
                 }
                 catch (System.Exception ex)
                 {
@@ -452,6 +455,7 @@ namespace StudioQoL
             {
                 var picker = GetPicker(instance);
                 if (picker == null) return;
+                OriginalLocator.SetBrowser(instance, instance.GetType().FullName == SceneFoldersType);
 
                 var count = instance.GetType().FullName == SceneFoldersType ? GetCountText(instance) : null;
                 if (GUILayout.Button(string.IsNullOrEmpty(count) ? "Random" : "Random  " + count))

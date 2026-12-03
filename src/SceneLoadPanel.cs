@@ -35,6 +35,7 @@ namespace StudioQoL
                 traverse.Field("buttonImport").GetValue<Button>()?.targetGraphic,
                 traverse.Field("buttonCancel").GetValue<Button>()?.targetGraphic,
                 traverse.Field("buttonDelete").GetValue<Button>()?.targetGraphic,
+                OriginalLocator.GetSceneButtonGraphic(traverse),
             };
 
             try

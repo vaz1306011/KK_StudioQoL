@@ -62,6 +62,7 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 - Favorite / History / Most Used 裡的卡片是副本，但會記住原檔位置：原檔被修改（例如在 Maker 覆蓋存檔）後，下次開啟清單或從這些資料夾載入時會自動用原檔更新副本，副本的修改時間（排序用）不變。
 - 在 History / Most Used 裡點星星加入最愛，或從 Favorite 載入卡片寫入歷史時，記錄的都是原本那張卡。
 - 原檔被刪除或移動時保留現有副本。對照表存在 `BepInEx/cache/KK_StudioQoL.links.tsv`，此功能加入前就存在的副本沒有對照，不會同步。
+- 選著 Favorite / History / Most Used 時，Random 下方會多一個 **Go to original** 按鈕：把資料夾樹切到目前選取卡片的原檔所在資料夾，並在那裡選取它。沒有對照或原檔已不在的副本會顯示提示訊息。
 
 ## 場景載入面板
 

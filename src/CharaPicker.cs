@@ -8,35 +8,57 @@ namespace StudioQoL
 {
     internal static class CharaPicker
     {
+        /// <summary>Male and female lists both exist, only the one on screen is visible.</summary>
+        private static CharaList GetActiveList()
+        {
+            return Object.FindObjectsOfType<CharaList>().FirstOrDefault(x => x.isActiveAndEnabled && x.isInit);
+        }
+
         public static void PickRandom(object browser, bool back)
         {
-            // Male and female lists both exist, only the one on screen is visible
-            var list = Object.FindObjectsOfType<CharaList>().FirstOrDefault(x => x.isActiveAndEnabled && x.isInit);
+            var list = GetActiveList();
             if (list == null) return;
 
             var traverse = Traverse.Create(list);
             var sort = traverse.Field("charaFileSort").GetValue<CharaFileSort>();
             var historyKey = "chara" + traverse.Field("sex").GetValue<int>();
 
-            System.Func<string, bool> tryShow = file =>
-            {
-                // The list is rebuilt when the folder changes, so read it again
-                var index = sort.cfiList.FindIndex(x => SubfolderPicker.Normalize(x.file) == SubfolderPicker.Normalize(file));
-                if (index < 0) return false;
-
-                // Same as the user clicking the entry: marks it selected and enables the Load / Change buttons
-                traverse.Method("OnSelectChara", new[] { typeof(int) }, new object[] { index }).GetValue();
-
-                var image = traverse.Field("imageChara").GetValue<RawImage>();
-                image.texture = PngAssist.LoadTexture(file);
-                image.color = Color.white;
-
-                ScrollTo(sort, index, sort.cfiList.Count);
-                return true;
-            };
+            System.Func<string, bool> tryShow = file => Show(list, file);
 
             if (back) SubfolderPicker.Back(browser, historyKey, tryShow);
             else SubfolderPicker.Pick(browser, historyKey, sort.selectPath, tryShow);
+        }
+
+        /// <summary>Selects the file in the list of the current folder, false if it is not in it.</summary>
+        public static bool Show(string file)
+        {
+            var list = GetActiveList();
+            return list != null && Show(list, file);
+        }
+
+        private static bool Show(CharaList list, string file)
+        {
+            var traverse = Traverse.Create(list);
+            // The list is rebuilt when the folder changes, so read it again
+            var sort = traverse.Field("charaFileSort").GetValue<CharaFileSort>();
+            var index = sort.cfiList.FindIndex(x => SubfolderPicker.Normalize(x.file) == SubfolderPicker.Normalize(file));
+            if (index < 0) return false;
+
+            // Same as the user clicking the entry: marks it selected and enables the Load / Change buttons
+            traverse.Method("OnSelectChara", new[] { typeof(int) }, new object[] { index }).GetValue();
+
+            var image = traverse.Field("imageChara").GetValue<RawImage>();
+            image.texture = PngAssist.LoadTexture(file);
+            image.color = Color.white;
+
+            ScrollTo(sort, index, sort.cfiList.Count);
+            return true;
+        }
+
+        internal static string GetSelectedPath()
+        {
+            var list = GetActiveList();
+            return list == null ? null : GetSelectedPath(list);
         }
 
         public static void UpdateStar(CharaList list, int previewIndex = -1)
