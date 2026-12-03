@@ -10,6 +10,7 @@
     <LangVersion>latest</LangVersion>
     <DebugType>embedded</DebugType>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- 遊戲安裝目錄，編譯時從這裡引用 DLL；建立 GameDir.props、設定環境變數 KK_GAME_DIR，或用 dotnet build -p:GameDir=... -->
     <GameDir Condition="'$(GameDir)' == ''">$(KK_GAME_DIR)</GameDir>
     <Managed>$(GameDir)\CharaStudio_Data\Managed</Managed>

@@ -78,6 +78,12 @@ namespace StudioQoL
             outHeight = Math.Max(1, height / factor);
             pixels = new Color32[outWidth * outHeight];
 
+            if (colorType == 2 || colorType == 6)
+            {
+                ShrinkRgb(raw, width, height, channels, factor, pixels, outWidth, outHeight);
+                return true;
+            }
+
             for (var oy = 0; oy < outHeight; oy++)
             {
                 for (var ox = 0; ox < outWidth; ox++)
@@ -122,41 +128,98 @@ namespace StudioQoL
             return true;
         }
 
-        private static bool Unfilter(byte[] raw, int stride, int height, int bpp)
+        // One switch per row and pointer loops: the game's old Mono runs per-byte array code several times slower than .NET
+        private static unsafe bool Unfilter(byte[] raw, int stride, int height, int bpp)
         {
-            for (var y = 0; y < height; y++)
+            fixed (byte* data = raw)
             {
-                var filterAt = y * (stride + 1);
-                var cur = filterAt + 1;
-                var prev = cur - (stride + 1);
-                var filter = raw[filterAt];
-                if (filter == 0) continue;
-                if (filter > 4) return false;
-
-                for (var x = 0; x < stride; x++)
+                for (var y = 0; y < height; y++)
                 {
-                    int left = x >= bpp ? raw[cur + x - bpp] : 0;
-                    int up = y > 0 ? raw[prev + x] : 0;
-                    int upLeft = x >= bpp && y > 0 ? raw[prev + x - bpp] : 0;
+                    var filter = data[y * (stride + 1)];
+                    var cur = data + y * (stride + 1) + 1;
+                    var up = cur - (stride + 1);
+                    var first = y == 0;
 
-                    int add;
                     switch (filter)
                     {
-                        case 1: add = left; break;
-                        case 2: add = up; break;
-                        case 3: add = (left + up) >> 1; break;
-                        default:
-                            var p = left + up - upLeft;
-                            var pa = Math.Abs(p - left);
-                            var pb = Math.Abs(p - up);
-                            var pc = Math.Abs(p - upLeft);
-                            add = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+                        case 0:
                             break;
+                        case 1:
+                            for (var x = bpp; x < stride; x++) cur[x] = (byte)(cur[x] + cur[x - bpp]);
+                            break;
+                        case 2:
+                            if (first) break;
+                            for (var x = 0; x < stride; x++) cur[x] = (byte)(cur[x] + up[x]);
+                            break;
+                        case 3:
+                            if (first)
+                            {
+                                for (var x = bpp; x < stride; x++) cur[x] = (byte)(cur[x] + (cur[x - bpp] >> 1));
+                                break;
+                            }
+                            for (var x = 0; x < bpp; x++) cur[x] = (byte)(cur[x] + (up[x] >> 1));
+                            for (var x = bpp; x < stride; x++) cur[x] = (byte)(cur[x] + ((cur[x - bpp] + up[x]) >> 1));
+                            break;
+                        case 4:
+                            if (first)
+                            {
+                                // Up and up-left are 0, Paeth picks left
+                                for (var x = bpp; x < stride; x++) cur[x] = (byte)(cur[x] + cur[x - bpp]);
+                                break;
+                            }
+                            for (var x = 0; x < bpp; x++) cur[x] = (byte)(cur[x] + up[x]);
+                            for (var x = bpp; x < stride; x++)
+                            {
+                                int left = cur[x - bpp], above = up[x], upLeft = up[x - bpp];
+                                var pa = above - upLeft;
+                                var pb = left - upLeft;
+                                var pc = pa + pb;
+                                if (pa < 0) pa = -pa;
+                                if (pb < 0) pb = -pb;
+                                if (pc < 0) pc = -pc;
+                                cur[x] = (byte)(cur[x] + (pa <= pb && pa <= pc ? left : pb <= pc ? above : upLeft));
+                            }
+                            break;
+                        default:
+                            return false;
                     }
-                    raw[cur + x] = (byte)(raw[cur + x] + add);
                 }
             }
             return true;
+        }
+
+        /// <summary>Box filter for RGB / RGBA, the formats thumbnails come in, without a per-pixel switch.</summary>
+        private static unsafe void ShrinkRgb(byte[] raw, int width, int height, int channels, int factor, Color32[] pixels, int outWidth, int outHeight)
+        {
+            var stride = width * channels;
+            fixed (byte* data = raw)
+            fixed (Color32* output = pixels)
+            {
+                for (var oy = 0; oy < outHeight; oy++)
+                {
+                    var target = output + (outHeight - 1 - oy) * outWidth;
+                    var yEnd = Math.Min((oy + 1) * factor, height);
+                    for (var ox = 0; ox < outWidth; ox++)
+                    {
+                        var xStart = ox * factor;
+                        var xEnd = Math.Min(xStart + factor, width);
+                        int r = 0, g = 0, b = 0, a = 0, n = 0;
+                        for (var sy = oy * factor; sy < yEnd; sy++)
+                        {
+                            var p = data + sy * (stride + 1) + 1 + xStart * channels;
+                            for (var sx = xStart; sx < xEnd; sx++, p += channels)
+                            {
+                                r += p[0];
+                                g += p[1];
+                                b += p[2];
+                                a += channels == 4 ? p[3] : 255;
+                                n++;
+                            }
+                        }
+                        target[ox] = new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), (byte)(a / n));
+                    }
+                }
+            }
         }
 
         private static int BigEndian(byte[] data, int at)
