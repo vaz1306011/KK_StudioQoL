@@ -277,9 +277,17 @@ namespace StudioQoL
             [HarmonyPrefix]
             [HarmonyPriority(Priority.First)]
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "SetPage")]
-            internal static void SetPagePrefix(out System.Diagnostics.Stopwatch __state)
+            internal static void SetPagePrefix(Studio.SceneLoadScene __instance, ref int _page, out System.Diagnostics.Stopwatch __state)
             {
                 __state = System.Diagnostics.Stopwatch.StartNew();
+                try
+                {
+                    ScenePageWheel.KeepHeldPage(__instance, ref _page);
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
             }
 
             [HarmonyPostfix]

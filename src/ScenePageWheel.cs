@@ -101,6 +101,16 @@ namespace StudioQoL
             else ShowPageButton(traverse, _holdPage, true);
         }
 
+        /// <summary>
+        /// Called before SetPage: right after a folder switch Studio Scene Navigation moves the list to the page of the
+        /// last loaded scene, which LateUpdate then undoes. Showing the held page straight away saves loading the
+        /// thumbnails of a page that is never seen.
+        /// </summary>
+        public static void KeepHeldPage(SceneLoadScene scene, ref int page)
+        {
+            if (_holdScene != null && _holdScene == scene && Time.frameCount <= _holdUntilFrame) page = _holdPage;
+        }
+
         private static void SetPage(Traverse traverse, int page, bool center)
         {
             traverse.Method("SetPage", new[] { typeof(int) }, new object[] { page }).GetValue();

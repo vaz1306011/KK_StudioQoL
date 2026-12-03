@@ -129,12 +129,17 @@ namespace StudioQoL
 
             if (paths == null) return;
             var page = SceneLoadScene.page;
+            var direction = page < _lastPage ? -1 : 1;
+            _lastPage = page;
             var wanted = new List<string>();
-            // Next page first, the wheel usually goes on in the same direction
-            AddPage(paths, page + 1, wanted);
-            AddPage(paths, page - 1, wanted);
+            // Two pages on in the direction the list is moving, a fast wheel spin goes past one, then one back
+            AddPage(paths, page + direction, wanted);
+            AddPage(paths, page + direction * 2, wanted);
+            AddPage(paths, page - direction, wanted);
             Prefetch(wanted);
         }
+
+        private static int _lastPage;
 
         private static void AddPage(List<string> paths, int page, List<string> wanted)
         {
@@ -224,7 +229,8 @@ namespace StudioQoL
         }
 
         // First (or last) page of a neighbouring folder, listed in the background
-        private static List<string> _folderPage;
+        // Both neighbours are listed when a folder has a single page, so keep every result until it is taken
+        private static readonly List<List<string>> _folderPages = new List<List<string>>();
 
         /// <summary>
         /// Finds the first of <paramref name="folders"/> that has cards, in the background, lists it the way the game
@@ -258,7 +264,7 @@ namespace StudioQoL
                         var start = lastPage ? (files.Count - 1) / ThumbnailsPerPage * ThumbnailsPerPage : 0;
                         var page = new List<string>();
                         for (var i = start; i < files.Count && i < start + ThumbnailsPerPage; i++) page.Add(files[i].Value);
-                        lock (_lock) _folderPage = page;
+                        lock (_lock) _folderPages.Add(page);
                         return;
                     }
                 }
@@ -272,13 +278,17 @@ namespace StudioQoL
         /// <summary>Called every frame: decodes a few thumbnails read in the background.</summary>
         public static void Update()
         {
-            List<string> folderPage;
+            List<List<string>> folderPages = null;
             lock (_lock)
             {
-                folderPage = _folderPage;
-                _folderPage = null;
+                if (_folderPages.Count > 0)
+                {
+                    folderPages = new List<List<string>>(_folderPages);
+                    _folderPages.Clear();
+                }
             }
-            if (folderPage != null) Prefetch(folderPage, true);
+            if (folderPages != null)
+                foreach (var folderPage in folderPages) Prefetch(folderPage, true);
 
             for (var i = 0; i < DecodesPerFrame; i++)
             {
