@@ -81,6 +81,10 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - Only the DynamicBone collider lists are changed, so reloading the scene or changing the hairstyle restores them.
 - Change the hotkey with the F1 setting `Hotkeys > Free hair from colliders`, and the collider name keywords to remove with `Hair > Collider name keywords` (comma separated, case insensitive, default `j694,DynamicBoneCollider`). Only colliders on scene objects are affected; the characters' own colliders are left alone.
 
+## Workspace expand / collapse
+
+- An **Expand all** button above the workspace's object list opens every node of the tree at once; it then turns into **Collapse all**, which closes them all. Clicking the arrow next to it does the same.
+
 ## Requirements
 
 - Koikatsu + BepInEx 5
