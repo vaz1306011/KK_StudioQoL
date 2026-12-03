@@ -68,7 +68,7 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 
 ## Scene load panel
 
-- Clicking outside the Load / Import / Delete panel or pressing Esc closes it, same as Cancel. Clicking another thumbnail behind the panel selects that card instead.
+- Clicking outside the Load / Import / Delete panel or pressing Esc closes it, same as Cancel. Clicking another thumbnail behind the panel selects that card instead. With no panel open, Esc closes the scene load window itself.
 
 ## Select female characters
 

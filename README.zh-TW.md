@@ -68,7 +68,7 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 
 ## 場景載入面板
 
-- 點 Load / Import / Delete 面板外面或按 Esc 就會關閉面板，等同按 Cancel。點面板後面的其他縮圖則直接改選那張。
+- 點 Load / Import / Delete 面板外面或按 Esc 就會關閉面板，等同按 Cancel。點面板後面的其他縮圖則直接改選那張。沒開面板時按 Esc 則直接關閉選場景卡畫面。
 
 ## 選取女角
 
