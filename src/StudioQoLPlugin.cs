@@ -10,7 +10,7 @@ namespace StudioQoL
 {
     /// <summary>
     /// CharaStudio quality of life: Random button, scene durations, Favorite / History / Most Used folders
-    /// in BrowserFolders' card lists, and hotkeys for selecting female characters and freeing stuck hair.
+    /// in BrowserFolders' card lists, and hotkeys for selecting female characters, freeing stuck hair and removing mosaic.
     /// </summary>
     [BepInPlugin(Guid, "Studio QoL", Version)]
     [BepInDependency(BrowserFoldersGuid)]
@@ -39,6 +39,9 @@ namespace StudioQoL
         internal static ConfigEntry<KeyboardShortcut> HairColliderKey { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> DumpHairKey { get; private set; }
         internal static ConfigEntry<string> HairColliderKeywords { get; private set; }
+
+        internal static ConfigEntry<KeyboardShortcut> DecensorKey { get; private set; }
+        internal static ConfigEntry<bool> RemoveFrame { get; private set; }
 
         private void Awake()
         {
@@ -87,6 +90,12 @@ namespace StudioQoL
                 "Comma separated. Colliders on scene items whose name contains any of these (case insensitive) are removed from the hair. Characters' own colliders are never touched.");
 
             WorkspaceTreeButton.Init();
+
+            DecensorKey = Config.Bind("Hotkeys", "Remove mosaic", new KeyboardShortcut(KeyCode.Z, KeyCode.LeftControl, KeyCode.LeftShift),
+                "Hides the mosaic of the scene items (Custom/Pixelate shader, CensorEffectMat* / blur_* materials) without hiding the items themselves. Load the scene again to undo.");
+
+            RemoveFrame = Config.Bind("Mosaic", "Remove frame", true,
+                "Remove mosaic also removes the scene's frame image.");
 
             SceneDurations.Load(System.IO.Path.Combine(Paths.CachePath, "KK_StudioQoL.durations.tsv"));
 
@@ -255,6 +264,18 @@ namespace StudioQoL
                 try
                 {
                     HairColliders.Apply();
+                }
+                catch (System.Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
+            }
+
+            if (DecensorKey.Value.IsDown())
+            {
+                try
+                {
+                    Decensor.Apply();
                 }
                 catch (System.Exception ex)
                 {

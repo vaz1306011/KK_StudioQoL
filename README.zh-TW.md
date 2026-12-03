@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場景時長、最愛 / 歷史 / 最常使用資料夾，以及選取女角、解除頭髮吸附等快捷鍵。
+Koikatsu 的 CharaStudio 便利功能合集：卡片清單的隨機選卡、場景時長、最愛 / 歷史 / 最常使用資料夾，以及選取女角、解除頭髮吸附、去除馬賽克等快捷鍵。
 
 ## 從 KK_RandomCardPicker 升級
 
@@ -87,6 +87,13 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 ## 工作區全部展開／收合
 
 - 工作區物件清單上方有 **Expand all** 按鈕，按下後一次展開整個物件樹，按鈕變成 **Collapse all**，再按一次全部收合。點旁邊的箭頭效果相同。
+
+## 去除馬賽克
+
+- 快捷鍵（預設 `Ctrl+Shift+Z`）隱藏場景道具的馬賽克：使用 `Custom/Pixelate` shader，或名稱開頭為 `CensorEffectMat` / `blur_` 的材質。
+- 只隱藏馬賽克本身，道具不會被隱藏；子物件帶有馬賽克、或自帶馬賽克網格的道具不會整個消失。
+- 不會存進場景，重載場景後馬賽克會恢復。
+- 同時會移除場景的邊框圖，F1 設定 `Mosaic > Remove frame` 可關閉；`Hotkeys > Remove mosaic` 可更改快捷鍵。
 
 ## 需求
 
