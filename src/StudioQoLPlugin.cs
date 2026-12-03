@@ -30,6 +30,11 @@ namespace StudioQoL
         internal static ConfigEntry<int> HistoryLimit { get; private set; }
         internal static ConfigEntry<int> MostUsedLimit { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> SelectFemaleKey { get; private set; }
+        internal static ConfigEntry<bool> ShowSceneLoad { get; private set; }
+        internal static ConfigEntry<bool> ShowSceneImport { get; private set; }
+        internal static ConfigEntry<bool> ShowSceneCancel { get; private set; }
+        internal static ConfigEntry<bool> ShowSceneDelete { get; private set; }
+        internal static ConfigEntry<bool> ShowOriginal { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> HairColliderKey { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> DumpHairKey { get; private set; }
@@ -57,6 +62,17 @@ namespace StudioQoL
             ListMinDuration = Config.Bind("Scene", "List minimum duration (seconds)", 0f,
                 new ConfigDescription("Scene cards whose Timeline is shorter than this are left out of the scene load list. Cards without Timeline count as 0. Set to 0 to list every scene. Applies when the list is refreshed (reopen the list or press Refresh thumbnails).",
                                       new AcceptableValueRange<float>(0f, 3600f)));
+
+            const string buttonsNote = " Delete stays at the right edge, the remaining buttons line up from the left.";
+            // Listed in the order the buttons are in the row
+            System.Func<int, ConfigurationManagerAttributes> order = n => new ConfigurationManagerAttributes { Order = n };
+            ShowSceneLoad = Config.Bind("Buttons", "Scene panel Load", true, new ConfigDescription("Show the Load button of the scene load panel." + buttonsNote, null, order(5)));
+            ShowSceneImport = Config.Bind("Buttons", "Scene panel Import", true, new ConfigDescription("Show the Import button of the scene load panel." + buttonsNote, null, order(4)));
+            ShowOriginal = Config.Bind("Buttons", "Original", true, new ConfigDescription("Show the Original button (scene load panel and character list) for cards in Favorite / History / Most Used, which goes to the card they were copied from." + buttonsNote, null, order(3)));
+            ShowSceneCancel = Config.Bind("Buttons", "Scene panel Cancel", true, new ConfigDescription("Show the Cancel button of the scene load panel (Esc or clicking outside the panel also closes it)." + buttonsNote, null, order(2)));
+            ShowSceneDelete = Config.Bind("Buttons", "Scene panel Delete", true, new ConfigDescription("Show the Delete button of the scene load panel." + buttonsNote, null, order(1)));
+            foreach (var entry in new[] { ShowSceneLoad, ShowSceneImport, ShowSceneCancel, ShowSceneDelete, ShowOriginal })
+                entry.SettingChanged += (sender, args) => OriginalLocator.Refresh();
 
             SelectFemaleKey = Config.Bind("Hotkeys", "Select female characters", new KeyboardShortcut(KeyCode.F, KeyCode.LeftControl, KeyCode.LeftShift),
                 "Selects the female characters in the scene that share a name. Press again to move on to the next name.");
@@ -318,6 +334,7 @@ namespace StudioQoL
                 {
                     ScenePicker.UpdateDurationLabel(__instance);
                     ScenePicker.UpdateStar(__instance);
+                    OriginalLocator.UpdateScene(__instance);
                     SceneLoadPanel.Watch(__instance);
                 }
                 catch (System.Exception ex)
@@ -448,6 +465,7 @@ namespace StudioQoL
                     CharaPicker.SortUsageByTime(__instance);
                     // The game clears the preview when the list is rebuilt
                     CharaPicker.UpdateStar(__instance);
+                    OriginalLocator.UpdateChara(__instance);
                 }
                 catch (System.Exception ex)
                 {
@@ -463,6 +481,7 @@ namespace StudioQoL
                 try
                 {
                     CharaPicker.UpdateStar(__instance);
+                    OriginalLocator.UpdateChara(__instance);
                 }
                 catch (System.Exception ex)
                 {
@@ -478,6 +497,7 @@ namespace StudioQoL
             {
                 var picker = GetPicker(instance);
                 if (picker == null) return;
+                OriginalLocator.SetBrowser(instance, instance.GetType().FullName == SceneFoldersType);
 
                 var count = instance.GetType().FullName == SceneFoldersType ? GetCountText(instance) : null;
                 if (GUILayout.Button(string.IsNullOrEmpty(count) ? "Random" : "Random  " + count))

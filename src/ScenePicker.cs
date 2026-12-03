@@ -22,21 +22,7 @@ namespace StudioQoL
             if (scene == null) return;
 
             var traverse = Traverse.Create(scene);
-
-            System.Func<string, bool> tryShow = file =>
-            {
-                // The list is rebuilt when the folder changes, so read it again
-                var paths = traverse.Field("listPath").GetValue<List<string>>();
-                var index = paths?.FindIndex(x => SubfolderPicker.Normalize(x) == SubfolderPicker.Normalize(file)) ?? -1;
-                if (index < 0) return false;
-
-                // Same as the user switching page and clicking the thumbnail: opens the Load / Import / Delete panel
-                traverse.Method("SetPage", new[] { typeof(int) }, new object[] { index / ThumbnailsPerPage }).GetValue();
-                scene.OnClickThumbnail(index % ThumbnailsPerPage);
-
-                StudioQoLPlugin.Instance.StartCoroutine(KeepPage(scene, index));
-                return true;
-            };
+            System.Func<string, bool> tryShow = file => Show(scene, file);
 
             if (back)
             {
@@ -62,6 +48,29 @@ namespace StudioQoL
             SubfolderPicker.Pick(browser, HistoryKey, GetSelectedPath(traverse), tryShow, accept);
 
             SceneDurations.Save();
+        }
+
+        /// <summary>Selects the file in the load list of the current folder, false if it is not in it.</summary>
+        public static bool Show(string file)
+        {
+            var scene = Object.FindObjectOfType<SceneLoadScene>();
+            return scene != null && Show(scene, file);
+        }
+
+        private static bool Show(SceneLoadScene scene, string file)
+        {
+            var traverse = Traverse.Create(scene);
+            // The list is rebuilt when the folder changes, so read it again
+            var paths = traverse.Field("listPath").GetValue<List<string>>();
+            var index = paths?.FindIndex(x => SubfolderPicker.Normalize(x) == SubfolderPicker.Normalize(file)) ?? -1;
+            if (index < 0) return false;
+
+            // Same as the user switching page and clicking the thumbnail: opens the Load / Import / Delete panel
+            traverse.Method("SetPage", new[] { typeof(int) }, new object[] { index / ThumbnailsPerPage }).GetValue();
+            scene.OnClickThumbnail(index % ThumbnailsPerPage);
+
+            StudioQoLPlugin.Instance.StartCoroutine(KeepPage(scene, index));
+            return true;
         }
 
         /// <summary>
@@ -191,6 +200,12 @@ namespace StudioQoL
         {
             var traverse = Traverse.Create(scene);
             Favorites.UpdateStar(traverse.Field("imageThumbnail").GetValue<RawImage>(), "scene", () => GetSelectedPath(traverse));
+        }
+
+        internal static string GetSelectedPath()
+        {
+            var scene = Object.FindObjectOfType<SceneLoadScene>();
+            return scene == null ? null : GetSelectedPath(Traverse.Create(scene));
         }
 
         internal static string GetSelectedPath(Traverse traverse)
