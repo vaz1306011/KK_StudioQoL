@@ -186,7 +186,8 @@ namespace StudioQoL
         }
 
         /// <summary>
-        /// The game's buttons have their label drawn in the image, so the copy gets a plain background with its own text.
+        /// The game's buttons have their label drawn in the image, so the copy gets the same image with the label
+        /// wiped out, and a text in the font the rest of the Studio UI uses.
         /// </summary>
         private static void SetLabel(Button button)
         {
@@ -199,8 +200,17 @@ namespace StudioQoL
             var image = button.targetGraphic as Image;
             if (image != null)
             {
-                image.sprite = null;
-                image.color = new Color(0.62f, 0.62f, 0.62f, 1f);
+                var blank = BlankSprite(image.sprite);
+                if (blank != null)
+                {
+                    image.sprite = blank;
+                    image.type = Image.Type.Sliced;
+                }
+                else
+                {
+                    image.sprite = null;
+                    image.color = new Color(0.62f, 0.62f, 0.62f, 1f);
+                }
             }
 
             var label = new GameObject("Label", typeof(RectTransform));
@@ -210,17 +220,79 @@ namespace StudioQoL
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var added = label.AddComponent<Text>();
-            added.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            added.fontSize = 17;
-            added.fontStyle = FontStyle.Bold;
+            added.font = UiFont();
+            added.fontSize = 20;
             added.alignment = TextAnchor.MiddleCenter;
             added.horizontalOverflow = HorizontalWrapMode.Overflow;
+            added.verticalOverflow = VerticalWrapMode.Overflow;
             added.color = Color.white;
             added.raycastTarget = false;
             added.text = Label;
-            var outline = label.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.8f);
-            outline.effectDistance = new Vector2(1f, -1f);
+            var shadow = label.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.3f, 0.3f, 0.3f, 1f);
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+
+        private static Font _font;
+
+        /// <summary>M+ 1c, which the Studio UI texts use, or Arial when it isn't loaded.</summary>
+        private static Font UiFont()
+        {
+            if (_font != null) return _font;
+
+            var fonts = Resources.FindObjectsOfTypeAll<Font>();
+            _font = fonts.FirstOrDefault(x => x.name.ToLowerInvariant().Replace(" ", "-").Contains("mplus-1c-medium"))
+                ?? fonts.FirstOrDefault(x => x.name.ToLowerInvariant().Replace(" ", "-").Contains("mplus-1c"))
+                ?? fonts.FirstOrDefault(x => x.name.ToLowerInvariant().StartsWith("m+"))
+                ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+            return _font;
+        }
+
+        /// <summary>
+        /// The button image without its label: the frame is kept, every row inside it is filled with the colour that
+        /// row has next to the frame, before the label starts. Sliced, so the frame keeps its width at any size.
+        /// </summary>
+        private static Sprite BlankSprite(Sprite sprite)
+        {
+            if (sprite == null) return null;
+
+            try
+            {
+                var area = sprite.textureRect;
+                int x0 = (int)area.x, y0 = (int)area.y, w = (int)area.width, h = (int)area.height;
+                if (w < 12 || h < 8) return null;
+
+                // The texture is usually not readable, so copy it through a render texture
+                var source = sprite.texture;
+                var render = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+                var active = RenderTexture.active;
+                Graphics.Blit(source, render);
+                RenderTexture.active = render;
+                var copy = new Texture2D(w, h, TextureFormat.ARGB32, false);
+                copy.ReadPixels(new Rect(x0, y0, w, h), 0, 0);
+                copy.Apply();
+                RenderTexture.active = active;
+                RenderTexture.ReleaseTemporary(render);
+
+                var frame = Mathf.Max(3, Mathf.RoundToInt(h * 0.12f));
+                var sample = frame + 1;
+                var pixels = copy.GetPixels();
+                for (var y = frame; y < h - frame; y++)
+                {
+                    var fill = pixels[y * w + sample];
+                    for (var x = frame; x < w - frame; x++) pixels[y * w + x] = fill;
+                }
+                copy.SetPixels(pixels);
+                copy.Apply();
+
+                var border = new Vector4(frame + 1, frame + 1, frame + 1, frame + 1);
+                return Sprite.Create(copy, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect, border);
+            }
+            catch (System.Exception ex)
+            {
+                StudioQoLPlugin.Logger.LogWarning("Could not copy the button image: " + ex.Message);
+                return null;
+            }
         }
 
         /// <summary>
