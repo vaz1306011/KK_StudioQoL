@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace StudioQoL
 {
     /// <summary>
-    /// "Original" button next to the game's own buttons (scene panel: Load / Import / Cancel, character list: Load /
+    /// "Original" button next to the game's own buttons (scene panel: Load / Import / [Original] / Cancel, character list: Load /
     /// Change) while a card in Favorite / History / Most Used is selected: switches the BrowserFolders tree to the
     /// folder of the card the copy came from and selects it there.
     /// </summary>
@@ -80,7 +80,8 @@ namespace StudioQoL
                 if (game != null) settings[game.transform] = pair.Value;
             }
 
-            var button = GetButton(traverse.Field("buttonCancel").GetValue<Button>(), traverse.Field("buttonDelete").GetValue<Button>(), settings,
+            var button = GetButton(traverse.Field("buttonCancel").GetValue<Button>(), traverse.Field("buttonCancel").GetValue<Button>(),
+                traverse.Field("buttonDelete").GetValue<Button>(), settings,
                 () => Locate(_sceneBrowser, true, ScenePicker.GetSelectedPath(traverse)));
             Show(button, ScenePicker.GetSelectedPath(traverse));
         }
@@ -98,7 +99,7 @@ namespace StudioQoL
         {
             var traverse = Traverse.Create(list);
             var sort = traverse.Field("charaFileSort").GetValue<CharaFileSort>();
-            var button = GetButton(traverse.Field("buttonChange").GetValue<Button>(), null, null,
+            var button = GetButton(traverse.Field("buttonChange").GetValue<Button>(), null, null, null,
                 () => Locate(_charaBrowser, false, CharaPicker.GetSelectedPath(list)));
             if (button == null) return;
 
@@ -130,15 +131,17 @@ namespace StudioQoL
             // Setting that hides the game's button, null for buttons that are always shown
             public List<ConfigEntry<bool>> Settings;
             public int InsertAt;
+            // The button kept at the right edge, the others are lined up from the left; -1 for none
+            public int RightAt;
         }
 
         private static readonly Dictionary<Button, Row> _rows = new Dictionary<Button, Row>();
 
         /// <summary>
         /// The button, made once per list as a copy of <paramref name="template"/> in the same row of buttons, placed
-        /// before <paramref name="insertBefore"/> or at the end.
+        /// before <paramref name="insertBefore"/> or at the end. <paramref name="alignRight"/> is kept at the right edge.
         /// </summary>
-        private static Button GetButton(Button template, Button insertBefore, Dictionary<Transform, ConfigEntry<bool>> settings, System.Action onClick)
+        private static Button GetButton(Button template, Button insertBefore, Button alignRight, Dictionary<Transform, ConfigEntry<bool>> settings, System.Action onClick)
         {
             if (template == null) return null;
 
@@ -178,8 +181,8 @@ namespace StudioQoL
                 Positions = buttons.Select(x => x.anchoredPosition).ToList(),
                 Sizes = buttons.Select(x => x.sizeDelta).ToList(),
                 Settings = buttons.Select(x => settings != null && settings.TryGetValue(x, out var setting) ? setting : null).ToList(),
-                // Also the button kept at the right edge, the others are lined up from the left
                 InsertAt = insertAt < 0 ? buttons.Count : insertAt,
+                RightAt = alignRight == null ? -1 : buttons.IndexOf((RectTransform)alignRight.transform),
             };
 
             LogLayout(parent);
@@ -324,7 +327,7 @@ namespace StudioQoL
             // Like the game's row: the button set apart at the end (Delete) stays at the right edge, the rest line up
             // from the left
             var last = order[order.Count - 1];
-            var alignRight = order.Count > 1 && row.InsertAt < row.Buttons.Count && last == row.Buttons[row.InsertAt];
+            var alignRight = order.Count > 1 && row.RightAt >= 0 && last == row.Buttons[row.RightAt];
 
             var x0 = left;
             var reference = row.Buttons[0];

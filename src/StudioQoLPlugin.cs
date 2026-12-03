@@ -68,8 +68,8 @@ namespace StudioQoL
             System.Func<int, ConfigurationManagerAttributes> order = n => new ConfigurationManagerAttributes { Order = n };
             ShowSceneLoad = Config.Bind("Buttons", "Scene panel Load", true, new ConfigDescription("Show the Load button of the scene load panel." + buttonsNote, null, order(5)));
             ShowSceneImport = Config.Bind("Buttons", "Scene panel Import", true, new ConfigDescription("Show the Import button of the scene load panel." + buttonsNote, null, order(4)));
-            ShowSceneCancel = Config.Bind("Buttons", "Scene panel Cancel", true, new ConfigDescription("Show the Cancel button of the scene load panel (Esc or clicking outside the panel also closes it)." + buttonsNote, null, order(3)));
-            ShowOriginal = Config.Bind("Buttons", "Original", true, new ConfigDescription("Show the Original button (scene load panel and character list) for cards in Favorite / History / Most Used, which goes to the card they were copied from." + buttonsNote, null, order(2)));
+            ShowOriginal = Config.Bind("Buttons", "Original", true, new ConfigDescription("Show the Original button (scene load panel and character list) for cards in Favorite / History / Most Used, which goes to the card they were copied from." + buttonsNote, null, order(3)));
+            ShowSceneCancel = Config.Bind("Buttons", "Scene panel Cancel", true, new ConfigDescription("Show the Cancel button of the scene load panel (Esc or clicking outside the panel also closes it)." + buttonsNote, null, order(2)));
             ShowSceneDelete = Config.Bind("Buttons", "Scene panel Delete", true, new ConfigDescription("Show the Delete button of the scene load panel." + buttonsNote, null, order(1)));
             foreach (var entry in new[] { ShowSceneLoad, ShowSceneImport, ShowSceneCancel, ShowSceneDelete, ShowOriginal })
                 entry.SettingChanged += (sender, args) => OriginalLocator.Refresh();
