@@ -30,6 +30,17 @@ namespace StudioQoL
             get { return Path.Combine(Paths.CachePath, "KK_StudioQoL.links.tsv"); }
         }
 
+        /// <summary>
+        /// Clears the read-only flag, which File.Copy carries over from the original card and which makes deleting or
+        /// overwriting the copy fail.
+        /// </summary>
+        internal static void MakeWritable(string file)
+        {
+            if (!File.Exists(file)) return;
+            var attributes = File.GetAttributes(file);
+            if ((attributes & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+        }
+
         /// <summary>The original card when <paramref name="file"/> is a linked copy, otherwise the file itself.</summary>
         internal static string Resolve(string file)
         {
@@ -98,7 +109,9 @@ namespace StudioQoL
                 if (info.Length == link.Length && info.LastWriteTimeUtc.Ticks == link.WriteTicks) return false;
 
                 var time = File.GetLastWriteTime(link.Copy);
+                MakeWritable(link.Copy);
                 File.Copy(link.Original, link.Copy, true);
+                MakeWritable(link.Copy);
                 File.SetLastWriteTime(link.Copy, time);
                 SceneDurations.Forget(link.Copy);
 

@@ -73,7 +73,11 @@ namespace StudioQoL
 
             var kept = new HashSet<string>(ranking, StringComparer.OrdinalIgnoreCase);
             var dropped = new DirectoryInfo(folder).GetFiles("*.png").Where(x => !kept.Contains(x.Name)).ToList();
-            foreach (var file in dropped) file.Delete();
+            foreach (var file in dropped)
+            {
+                CardLinks.MakeWritable(file.FullName);
+                file.Delete();
+            }
             CardLinks.Remove(dropped.Select(x => x.FullName));
 
             // Older write time for lower ranks, far in the past so it never mixes up with real dates
@@ -85,8 +89,10 @@ namespace StudioQoL
                 {
                     if (!string.Equals(ranking[i], usedName, StringComparison.OrdinalIgnoreCase)) continue;
                     File.Copy(usedFile, target);
+                    CardLinks.MakeWritable(target);
                     CardLinks.Set(target, usedFile);
                 }
+                CardLinks.MakeWritable(target);
                 File.SetLastWriteTime(target, top.AddMinutes(ranking.Count - i));
             }
 
