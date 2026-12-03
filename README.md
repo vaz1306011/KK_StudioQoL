@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md)
 
-A collection of quality-of-life features for Koikatsu CharaStudio: random card picking in the card lists, scene durations, Favorite / History / Most Used folders, and hotkeys for selecting female characters and freeing hair from colliders.
+A collection of quality-of-life features for Koikatsu CharaStudio: random card picking in the card lists, scene durations, Favorite / History / Most Used folders, and hotkeys for selecting female characters, freeing hair from colliders and removing mosaic.
 
 ## Upgrading from KK_RandomCardPicker
 
@@ -87,6 +87,15 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 ## Workspace expand / collapse
 
 - An **Expand all** button above the workspace's object list opens every node of the tree at once; it then turns into **Collapse all**, which closes them all. Clicking the arrow next to it does the same.
+
+## Remove mosaic
+
+- A hotkey (default `Ctrl+Shift+Z`) hides the mosaic of the scene items: materials using the `Custom/Pixelate` shader, or named `CensorEffectMat*` / `blur_*`.
+- Only the mosaic is hidden, the items themselves stay visible. An item whose child item carries the mosaic, or that comes with its own mosaic mesh, is not hidden as a whole.
+- Nothing is saved to the scene, reloading the scene brings the mosaic back.
+- Also removes the scene's frame image, turn this off with the F1 setting `Mosaic > Remove frame`. Change the hotkey with `Hotkeys > Remove mosaic`.
+- Also hides the folders and items whose workspace name contains `watermark` (case insensitive), together with everything under them. Change the names with `Mosaic > Hidden object names` (comma separated).
+- No on-screen message is shown, the result is only written to the BepInEx log.
 
 ## Requirements
 
