@@ -49,6 +49,7 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 - 角色清單進入 History 時會自動改成依時間排序（最新在上），場景清單本來就是。
 - 在 History 裡也可以點星星加入最愛，Random 也能在裡面抽。
 - 新紀錄要重新整理清單（重開清單或按 Refresh thumbnails）才會出現。
+- 選著 History 或 Most Used 時存場景，會存到預設的 `UserData/studio/scene`，不會存進這兩個資料夾（裡面的卡超過上限會被刪掉）。
 
 ## 最常使用
 

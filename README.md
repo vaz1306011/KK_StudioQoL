@@ -49,6 +49,7 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - The character list switches to sorting by date (newest first) when you enter History; the scene list already does.
 - You can also star cards in History to add them to favorites, and Random works inside it too.
 - New entries appear after the list is refreshed (reopen the list or press Refresh thumbnails).
+- Saving a scene while History or Most Used is selected saves it to the default `UserData/studio/scene` instead, since cards past the limit in these folders are deleted.
 
 ## Most Used
 
