@@ -70,6 +70,8 @@ namespace StudioQoL
             HairColliderKeywords = Config.Bind("Hair", "Collider name keywords", "j694,DynamicBoneCollider",
                 "Comma separated. Colliders on scene items whose name contains any of these (case insensitive) are removed from the hair. Characters' own colliders are never touched.");
 
+            WorkspaceTreeButton.Init();
+
             SceneDurations.Load(System.IO.Path.Combine(Paths.CachePath, "KK_StudioQoL.durations.tsv"));
 
             var target = AccessTools.Method("BrowserFolders.BaseFolderBrowser:DrawBaseControlButtons");
