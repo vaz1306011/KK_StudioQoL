@@ -167,7 +167,8 @@ namespace StudioQoL
                 }
             });
 
-            SetLabel(button);
+            // Character list: its buttons are much wider, a wide image so the label isn't stretched
+            SetLabel(button, inRow ? SceneImage : WideImage);
             if (!inRow)
             {
                 LogLayout(parent);
@@ -196,14 +197,17 @@ namespace StudioQoL
             return button;
         }
 
-        private static Sprite _sprite;
-        private static bool _spriteLoaded;
+        private const string SceneImage = "StudioQoL.OriginalButton.png";
+        private const string WideImage = "StudioQoL.OriginalButtonWide.png";
+
+        // Loaded images by resource name, null when one couldn't be loaded
+        private static readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
 
         /// <summary>
         /// The game's buttons have their label drawn in the image, so the copy gets its own image drawn the same way
-        /// (Resources/OriginalButton.png), or a plain text label if that can't be loaded.
+        /// (Resources/OriginalButton.png, OriginalButtonWide.png), or a plain text label if that can't be loaded.
         /// </summary>
-        private static void SetLabel(Button button)
+        private static void SetLabel(Button button, string resource)
         {
             var go = button.gameObject;
             foreach (var text in go.GetComponentsInChildren<Text>(true)) Object.Destroy(text.gameObject == go ? text : (Object)text.gameObject);
@@ -213,7 +217,7 @@ namespace StudioQoL
             button.colors = ColorBlock.defaultColorBlock;
 
             var image = button.targetGraphic as Image;
-            var sprite = LoadSprite();
+            var sprite = LoadSprite(resource);
             if (image != null && sprite != null)
             {
                 image.sprite = sprite;
@@ -236,14 +240,14 @@ namespace StudioQoL
             added.text = Label;
         }
 
-        private static Sprite LoadSprite()
+        private static Sprite LoadSprite(string resource)
         {
-            if (_spriteLoaded) return _sprite;
-            _spriteLoaded = true;
+            if (_sprites.TryGetValue(resource, out var loaded)) return loaded;
+            _sprites[resource] = null;
 
             try
             {
-                using (var stream = typeof(OriginalLocator).Assembly.GetManifestResourceStream("StudioQoL.OriginalButton.png"))
+                using (var stream = typeof(OriginalLocator).Assembly.GetManifestResourceStream(resource))
                 {
                     if (stream == null) return null;
                     var data = new byte[stream.Length];
@@ -253,14 +257,14 @@ namespace StudioQoL
                     var texture = new Texture2D(2, 2, TextureFormat.ARGB32, false);
                     if (!texture.LoadImage(data)) return null;
                     texture.wrapMode = TextureWrapMode.Clamp;
-                    _sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+                    _sprites[resource] = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
                 }
             }
             catch (System.Exception ex)
             {
                 StudioQoLPlugin.Logger.LogWarning("Could not load the Original button image: " + ex.Message);
             }
-            return _sprite;
+            return _sprites[resource];
         }
 
         /// <summary>
@@ -271,8 +275,9 @@ namespace StudioQoL
         {
             const float gameImageWidth = 64f;
             var image = rect.GetComponent<Image>();
-            return rect.name == ButtonName && image != null && image.sprite == _sprite && _sprite != null
-                ? _sprite.rect.width / gameImageWidth
+            var sprite = LoadSprite(SceneImage);
+            return rect.name == ButtonName && image != null && image.sprite == sprite && sprite != null
+                ? sprite.rect.width / gameImageWidth
                 : 1f;
         }
 
@@ -354,8 +359,8 @@ namespace StudioQoL
 
         /// <summary>
         /// Character list: the button goes under the lowest button of the column <paramref name="template"/> is in
-        /// (Load / Change, and buttons other plugins add below them like the body swap one), half its width and
-        /// centred. Done on every update since other plugins may add their buttons later.
+        /// (Load / Change, and buttons other plugins add below them like the body swap one), as wide as them.
+        /// Done on every update since other plugins may add their buttons later.
         /// </summary>
         private static void PlaceBelow(Button button, Button template)
         {
@@ -378,7 +383,7 @@ namespace StudioQoL
             if (gap < 0f) gap = 4f;
 
             var lowest = column[column.Count - 1];
-            var width = reference.sizeDelta.x / 2f;
+            var width = reference.sizeDelta.x;
             var height = reference.sizeDelta.y;
             rect.anchorMin = reference.anchorMin;
             rect.anchorMax = reference.anchorMax;
