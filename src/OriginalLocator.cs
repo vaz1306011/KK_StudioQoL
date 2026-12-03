@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Studio;
 using UnityEngine;
@@ -46,12 +47,40 @@ namespace StudioQoL
             return CopyFolders.Any(name => parent == SubfolderPicker.Normalize(Path.Combine(userData, name)));
         }
 
+        /// <summary>A button setting changed: lays out the lists on screen again.</summary>
+        internal static void Refresh()
+        {
+            try
+            {
+                var scene = Object.FindObjectOfType<SceneLoadScene>();
+                if (scene != null) UpdateScene(scene);
+                foreach (var list in Object.FindObjectsOfType<CharaList>())
+                    if (list.isInit) UpdateChara(list);
+            }
+            catch (System.Exception ex)
+            {
+                StudioQoLPlugin.Logger.LogError(ex);
+            }
+        }
+
         /// <summary>Scene panel opened for a card: shows the button for copies, usable when the original exists.</summary>
         internal static void UpdateScene(SceneLoadScene scene)
         {
             var traverse = Traverse.Create(scene);
-            var button = GetButton(traverse.Field("buttonCancel").GetValue<Button>(),
-                new[] { "buttonLoad", "buttonImport", "buttonCancel" }.Select(x => traverse.Field(x).GetValue<Button>()),
+            var settings = new Dictionary<Transform, ConfigEntry<bool>>();
+            foreach (var pair in new[]
+            {
+                new KeyValuePair<string, ConfigEntry<bool>>("buttonLoad", StudioQoLPlugin.ShowSceneLoad),
+                new KeyValuePair<string, ConfigEntry<bool>>("buttonImport", StudioQoLPlugin.ShowSceneImport),
+                new KeyValuePair<string, ConfigEntry<bool>>("buttonCancel", StudioQoLPlugin.ShowSceneCancel),
+                new KeyValuePair<string, ConfigEntry<bool>>("buttonDelete", StudioQoLPlugin.ShowSceneDelete),
+            })
+            {
+                var game = traverse.Field(pair.Key).GetValue<Button>();
+                if (game != null) settings[game.transform] = pair.Value;
+            }
+
+            var button = GetButton(traverse.Field("buttonCancel").GetValue<Button>(), traverse.Field("buttonDelete").GetValue<Button>(), settings,
                 () => Locate(_sceneBrowser, true, ScenePicker.GetSelectedPath(traverse)));
             Show(button, ScenePicker.GetSelectedPath(traverse));
         }
@@ -69,8 +98,7 @@ namespace StudioQoL
         {
             var traverse = Traverse.Create(list);
             var sort = traverse.Field("charaFileSort").GetValue<CharaFileSort>();
-            var button = GetButton(traverse.Field("buttonChange").GetValue<Button>(),
-                new[] { "buttonLoad", "buttonChange" }.Select(x => traverse.Field(x).GetValue<Button>()),
+            var button = GetButton(traverse.Field("buttonChange").GetValue<Button>(), null, null,
                 () => Locate(_charaBrowser, false, CharaPicker.GetSelectedPath(list)));
             if (button == null) return;
 
@@ -78,7 +106,7 @@ namespace StudioQoL
             if (string.IsNullOrEmpty(file))
             {
                 // Nothing selected yet: still shown while the list is one of the copy folders, just not usable
-                button.gameObject.SetActive(sort?.cfiList != null && sort.cfiList.Count > 0 && IsCopy(sort.cfiList[0].file));
+                SetVisible(button, StudioQoLPlugin.ShowOriginal.Value && sort?.cfiList != null && sort.cfiList.Count > 0 && IsCopy(sort.cfiList[0].file));
                 button.interactable = false;
                 return;
             }
@@ -89,14 +117,28 @@ namespace StudioQoL
         {
             if (button == null) return;
             var copy = IsCopy(file);
-            button.gameObject.SetActive(copy);
+            SetVisible(button, copy && StudioQoLPlugin.ShowOriginal.Value);
             button.interactable = copy && CardLinks.GetOriginal(file) != null;
         }
 
+        private class Row
+        {
+            // The game's buttons in the row with their own position and size, in order from left to right
+            public List<RectTransform> Buttons;
+            public List<Vector2> Positions;
+            public List<Vector2> Sizes;
+            // Setting that hides the game's button, null for buttons that are always shown
+            public List<ConfigEntry<bool>> Settings;
+            public int InsertAt;
+        }
+
+        private static readonly Dictionary<Button, Row> _rows = new Dictionary<Button, Row>();
+
         /// <summary>
-        /// The button, made once per list as a copy of <paramref name="template"/> placed after the given row of buttons.
+        /// The button, made once per list as a copy of <paramref name="template"/> in the same row of buttons, placed
+        /// before <paramref name="insertBefore"/> or at the end.
         /// </summary>
-        private static Button GetButton(Button template, IEnumerable<Button> row, System.Action onClick)
+        private static Button GetButton(Button template, Button insertBefore, Dictionary<Transform, ConfigEntry<bool>> settings, System.Action onClick)
         {
             if (template == null) return null;
 
@@ -120,34 +162,47 @@ namespace StudioQoL
                 }
             });
 
-            SetLabel(go);
-            Place((RectTransform)go.transform, row.Where(x => x != null && x.transform.parent == parent).Select(x => (RectTransform)x.transform).ToList());
+            SetLabel(button);
+
+            // The buttons on the same line as the template
+            var y = ((RectTransform)template.transform).anchoredPosition.y;
+            var buttons = parent.GetComponentsInChildren<Button>(true)
+                .Where(x => x != button && x.transform.parent == parent && Mathf.Abs(((RectTransform)x.transform).anchoredPosition.y - y) < 1f)
+                .Select(x => (RectTransform)x.transform)
+                .OrderBy(x => x.anchoredPosition.x)
+                .ToList();
+            var insertAt = insertBefore == null ? -1 : buttons.IndexOf((RectTransform)insertBefore.transform);
+            _rows[button] = new Row
+            {
+                Buttons = buttons,
+                Positions = buttons.Select(x => x.anchoredPosition).ToList(),
+                Sizes = buttons.Select(x => x.sizeDelta).ToList(),
+                Settings = buttons.Select(x => settings != null && settings.TryGetValue(x, out var setting) ? setting : null).ToList(),
+                InsertAt = insertAt < 0 ? buttons.Count : insertAt,
+            };
+
             LogLayout(parent);
             return button;
         }
 
-        private static void SetLabel(GameObject go)
+        /// <summary>
+        /// The game's buttons have their label drawn in the image, so the copy gets a plain background with its own text.
+        /// </summary>
+        private static void SetLabel(Button button)
         {
-            var texts = go.GetComponentsInChildren<Text>(true);
-            if (texts.Length > 0)
+            var go = button.gameObject;
+            foreach (var text in go.GetComponentsInChildren<Text>(true)) Object.Destroy(text.gameObject == go ? text : (Object)text.gameObject);
+
+            // Sprite swap would bring the image with the old label back on hover / press
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = ColorBlock.defaultColorBlock;
+            var image = button.targetGraphic as Image;
+            if (image != null)
             {
-                foreach (var text in texts) text.text = Label;
-                return;
+                image.sprite = null;
+                image.color = new Color(0.62f, 0.62f, 0.62f, 1f);
             }
 
-            // TextMeshPro labels, set through reflection so the plugin needs no reference to it
-            var set = false;
-            foreach (var component in go.GetComponentsInChildren<Component>(true))
-            {
-                if (component == null || !component.GetType().Name.StartsWith("TextMeshPro")) continue;
-                var property = component.GetType().GetProperty("text");
-                if (property == null) continue;
-                property.SetValue(component, Label, null);
-                set = true;
-            }
-            if (set) return;
-
-            // The label is part of the button's image: put a text on top of it
             var label = new GameObject("Label", typeof(RectTransform));
             label.transform.SetParent(go.transform, false);
             var rect = (RectTransform)label.transform;
@@ -156,29 +211,82 @@ namespace StudioQoL
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var added = label.AddComponent<Text>();
             added.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            added.fontSize = 16;
+            added.fontSize = 17;
+            added.fontStyle = FontStyle.Bold;
             added.alignment = TextAnchor.MiddleCenter;
-            added.color = Color.black;
+            added.horizontalOverflow = HorizontalWrapMode.Overflow;
+            added.color = Color.white;
             added.raycastTarget = false;
             added.text = Label;
+            var outline = label.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            outline.effectDistance = new Vector2(1f, -1f);
         }
 
         /// <summary>
-        /// A layout group places it on its own. Otherwise it goes one step further along the row, the step being the
-        /// distance between the last two buttons, so it lines up whether the row is horizontal or vertical.
+        /// Shows or hides the button, and the game's buttons per their settings. With every game button shown and this
+        /// one hidden the row is left as the game made it; otherwise the buttons that are shown share the width the
+        /// game's row took, evenly spaced.
         /// </summary>
-        private static void Place(RectTransform rect, List<RectTransform> row)
+        private static void SetVisible(Button button, bool visible)
         {
-            rect.SetAsLastSibling();
-            if (rect.parent.GetComponent<LayoutGroup>() != null || row.Count == 0) return;
+            button.gameObject.SetActive(visible);
+            if (!_rows.TryGetValue(button, out var row) || row.Buttons.Count == 0) return;
 
-            var last = row[row.Count - 1];
-            var step = row.Count >= 2 ? last.anchoredPosition - row[row.Count - 2].anchoredPosition : new Vector2(0f, -last.rect.height - 4f);
-            rect.anchorMin = last.anchorMin;
-            rect.anchorMax = last.anchorMax;
-            rect.pivot = last.pivot;
-            rect.sizeDelta = last.sizeDelta;
-            rect.anchoredPosition = last.anchoredPosition + step;
+            var order = new List<RectTransform>();
+            for (var i = 0; i < row.Buttons.Count; i++)
+            {
+                if (row.Buttons[i] == null) continue;
+                var shown = row.Settings[i] == null || row.Settings[i].Value;
+                row.Buttons[i].gameObject.SetActive(shown);
+                if (shown) order.Add(row.Buttons[i]);
+            }
+
+            if (!visible && order.Count == row.Buttons.Count)
+            {
+                for (var i = 0; i < row.Buttons.Count; i++)
+                {
+                    if (row.Buttons[i] == null) continue;
+                    row.Buttons[i].anchoredPosition = row.Positions[i];
+                    row.Buttons[i].sizeDelta = row.Sizes[i];
+                }
+                return;
+            }
+
+            if (visible)
+            {
+                // Before the game button it was meant to go in front of, or at the end when that one is hidden
+                var before = row.InsertAt < row.Buttons.Count ? order.IndexOf(row.Buttons[row.InsertAt]) : -1;
+                order.Insert(before < 0 ? order.Count : before, (RectTransform)button.transform);
+            }
+            if (order.Count == 0) return;
+
+            // Edges and smallest gap of the game's row, positions are of the centre (pivot and anchors are the game's)
+            var left = float.MaxValue;
+            var right = float.MinValue;
+            var gap = float.MaxValue;
+            for (var i = 0; i < row.Buttons.Count; i++)
+            {
+                left = Mathf.Min(left, row.Positions[i].x - row.Sizes[i].x / 2f);
+                right = Mathf.Max(right, row.Positions[i].x + row.Sizes[i].x / 2f);
+                if (i > 0)
+                    gap = Mathf.Min(gap, row.Positions[i].x - row.Sizes[i].x / 2f - (row.Positions[i - 1].x + row.Sizes[i - 1].x / 2f));
+            }
+            if (gap == float.MaxValue || gap < 0f) gap = 4f;
+
+            // Not wider than the game's buttons, a lone button stays its normal size in the middle
+            var width = Mathf.Min((right - left - gap * (order.Count - 1)) / order.Count, row.Sizes.Max(x => x.x));
+            var start = (left + right) / 2f - (width * order.Count + gap * (order.Count - 1)) / 2f;
+            var reference = row.Buttons[0];
+            for (var i = 0; i < order.Count; i++)
+            {
+                var rect = order[i];
+                rect.anchorMin = reference.anchorMin;
+                rect.anchorMax = reference.anchorMax;
+                rect.pivot = new Vector2(0.5f, reference.pivot.y);
+                rect.sizeDelta = new Vector2(width, row.Sizes[0].y);
+                rect.anchoredPosition = new Vector2(start + width / 2f + i * (width + gap), row.Positions[0].y);
+            }
         }
 
         /// <summary>For adjusting the position: where the game's buttons are.</summary>

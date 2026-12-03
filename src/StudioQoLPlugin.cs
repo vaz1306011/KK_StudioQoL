@@ -30,6 +30,11 @@ namespace StudioQoL
         internal static ConfigEntry<int> HistoryLimit { get; private set; }
         internal static ConfigEntry<int> MostUsedLimit { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> SelectFemaleKey { get; private set; }
+        internal static ConfigEntry<bool> ShowSceneLoad { get; private set; }
+        internal static ConfigEntry<bool> ShowSceneImport { get; private set; }
+        internal static ConfigEntry<bool> ShowSceneCancel { get; private set; }
+        internal static ConfigEntry<bool> ShowSceneDelete { get; private set; }
+        internal static ConfigEntry<bool> ShowOriginal { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> HairColliderKey { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> DumpHairKey { get; private set; }
@@ -57,6 +62,15 @@ namespace StudioQoL
             ListMinDuration = Config.Bind("Scene", "List minimum duration (seconds)", 0f,
                 new ConfigDescription("Scene cards whose Timeline is shorter than this are left out of the scene load list. Cards without Timeline count as 0. Set to 0 to list every scene. Applies when the list is refreshed (reopen the list or press Refresh thumbnails).",
                                       new AcceptableValueRange<float>(0f, 3600f)));
+
+            const string buttonsNote = " The remaining buttons are spread over the row.";
+            ShowSceneLoad = Config.Bind("Buttons", "Scene panel Load", true, "Show the Load button of the scene load panel." + buttonsNote);
+            ShowSceneImport = Config.Bind("Buttons", "Scene panel Import", true, "Show the Import button of the scene load panel." + buttonsNote);
+            ShowSceneCancel = Config.Bind("Buttons", "Scene panel Cancel", true, "Show the Cancel button of the scene load panel (Esc or clicking outside the panel also closes it)." + buttonsNote);
+            ShowSceneDelete = Config.Bind("Buttons", "Scene panel Delete", true, "Show the Delete button of the scene load panel." + buttonsNote);
+            ShowOriginal = Config.Bind("Buttons", "Original", true, "Show the Original button (scene load panel and character list) for cards in Favorite / History / Most Used, which goes to the card they were copied from." + buttonsNote);
+            foreach (var entry in new[] { ShowSceneLoad, ShowSceneImport, ShowSceneCancel, ShowSceneDelete, ShowOriginal })
+                entry.SettingChanged += (sender, args) => OriginalLocator.Refresh();
 
             SelectFemaleKey = Config.Bind("Hotkeys", "Select female characters", new KeyboardShortcut(KeyCode.F, KeyCode.LeftControl, KeyCode.LeftShift),
                 "Selects the female characters in the scene that share a name. Press again to move on to the next name.");
