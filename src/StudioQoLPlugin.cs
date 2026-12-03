@@ -63,7 +63,7 @@ namespace StudioQoL
                 new ConfigDescription("Scene cards whose Timeline is shorter than this are left out of the scene load list. Cards without Timeline count as 0. Set to 0 to list every scene. Applies when the list is refreshed (reopen the list or press Refresh thumbnails).",
                                       new AcceptableValueRange<float>(0f, 3600f)));
 
-            const string buttonsNote = " The remaining buttons are spread over the row.";
+            const string buttonsNote = " Delete stays at the right edge, the remaining buttons line up from the left.";
             // Listed in the order the buttons are in the row
             System.Func<int, ConfigurationManagerAttributes> order = n => new ConfigurationManagerAttributes { Order = n };
             ShowSceneLoad = Config.Bind("Buttons", "Scene panel Load", true, new ConfigDescription("Show the Load button of the scene load panel." + buttonsNote, null, order(5)));

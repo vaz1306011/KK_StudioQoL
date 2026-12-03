@@ -178,6 +178,7 @@ namespace StudioQoL
                 Positions = buttons.Select(x => x.anchoredPosition).ToList(),
                 Sizes = buttons.Select(x => x.sizeDelta).ToList(),
                 Settings = buttons.Select(x => settings != null && settings.TryGetValue(x, out var setting) ? setting : null).ToList(),
+                // Also the button kept at the right edge, the others are lined up from the left
                 InsertAt = insertAt < 0 ? buttons.Count : insertAt,
             };
 
@@ -316,16 +317,22 @@ namespace StudioQoL
             }
             if (gap == float.MaxValue || gap < 0f) gap = 4f;
 
-            // Widths in proportion to the images, not wider than the game's buttons: a lone button stays its normal
-            // size in the middle
+            // Widths in proportion to the images, not wider than the game's buttons, narrower only when they don't fit
             var ratios = order.Select(WidthRatio).ToList();
             var unit = Mathf.Min((right - left - gap * (order.Count - 1)) / ratios.Sum(), row.Sizes.Max(x => x.x));
-            var x0 = (left + right) / 2f - (unit * ratios.Sum() + gap * (order.Count - 1)) / 2f;
+
+            // Like the game's row: the button set apart at the end (Delete) stays at the right edge, the rest line up
+            // from the left
+            var last = order[order.Count - 1];
+            var alignRight = order.Count > 1 && row.InsertAt < row.Buttons.Count && last == row.Buttons[row.InsertAt];
+
+            var x0 = left;
             var reference = row.Buttons[0];
             for (var i = 0; i < order.Count; i++)
             {
                 var rect = order[i];
                 var width = unit * ratios[i];
+                if (alignRight && rect == last) x0 = right - width;
                 rect.anchorMin = reference.anchorMin;
                 rect.anchorMax = reference.anchorMax;
                 rect.pivot = new Vector2(0.5f, reference.pivot.y);
