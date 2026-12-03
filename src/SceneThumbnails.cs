@@ -228,6 +228,8 @@ namespace StudioQoL
         /// </summary>
         public static void AfterSetPage(SceneLoadScene scene, List<string> paths)
         {
+            SkipFade(scene);
+
             var traverse = Traverse.Create(scene);
             var inUse = new HashSet<Texture>();
             var buttons = traverse.Field("buttonThumbnail").GetValue<ThumbnailNode[]>();
@@ -251,6 +253,27 @@ namespace StudioQoL
         }
 
         private static int _lastPage;
+
+        /// <summary>
+        /// A slot that becomes clickable fades its thumbnail in from the button's half transparent disabled color, which
+        /// shows the NoData picture underneath for a moment. Puts every slot in its final color right away instead.
+        /// </summary>
+        private static void SkipFade(SceneLoadScene scene)
+        {
+            var thumbnails = Traverse.Create(scene).Field("buttonThumbnail").GetValue<ThumbnailNode[]>();
+            if (thumbnails == null) return;
+
+            foreach (var thumbnail in thumbnails)
+            {
+                var button = thumbnail != null ? thumbnail.button : null;
+                if (button == null || !button.isActiveAndEnabled) continue;
+
+                var traverse = Traverse.Create(button);
+                var state = traverse.Property("currentSelectionState").GetValue();
+                if (state == null) continue;
+                traverse.Method("DoStateTransition", new[] { state.GetType(), typeof(bool) }, new[] { state, true }).GetValue();
+            }
+        }
 
         private static void AddPage(List<string> paths, int page, List<string> wanted)
         {
