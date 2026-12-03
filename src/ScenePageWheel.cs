@@ -77,7 +77,9 @@ namespace StudioQoL
                 return;
             }
 
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             SwitchFolder(scene, step);
+            StudioQoLPlugin.Logger.LogDebug($"Wheel folder switch: {watch.Elapsed.TotalMilliseconds:0.0} ms");
         }
 
         /// <summary>
@@ -130,7 +132,9 @@ namespace StudioQoL
                 // Skip folders with no cards without making the list load them
                 if (!HasCards(folders[i])) continue;
 
-                // BrowserFolders rebuilds the list right away when the folder changes
+                // BrowserFolders rebuilds the list right away when the folder changes, and shows the page that was
+                // current; set it first so it does not load the thumbnails of a page that is left right after
+                SceneLoadScene.page = step > 0 ? 0 : int.MaxValue;
                 folder.SetValue(folders[i]);
                 var pageNum = traverse.Field("pageNum").GetValue<int>();
                 // Every card may be shorter than the list minimum
@@ -154,6 +158,49 @@ namespace StudioQoL
 
         private static System.Type _sceneFolders;
         private static bool _sceneFoldersLooked;
+
+        private static string _prefetchedFor;
+
+        /// <summary>
+        /// Called after every SetPage: on the first or last page of a folder, reads the page the wheel would move to in
+        /// the folder before or after it, so moving into it does not wait for the disk.
+        /// </summary>
+        public static void PrefetchNeighbour(SceneLoadScene scene)
+        {
+            var pageNum = Traverse.Create(scene).Field("pageNum").GetValue<int>();
+            var page = SceneLoadScene.page;
+            var steps = new List<int>();
+            if (page >= pageNum - 1) steps.Add(1);
+            if (page <= 0) steps.Add(-1);
+            if (steps.Count == 0)
+            {
+                _prefetchedFor = null;
+                return;
+            }
+
+            var tree = GetTree();
+            if (tree == null) return;
+            var treeView = Traverse.Create(tree);
+            var current = SubfolderPicker.Normalize(treeView.Property("CurrentFolder").GetValue<string>() ?? string.Empty);
+
+            foreach (var step in steps)
+            {
+                var request = current + "|" + step;
+                if (request == _prefetchedFor) continue;
+
+                var folders = new List<string>();
+                CollectFolders(treeView.Property("DefaultPathTree").GetValue(), folders);
+                var index = folders.FindIndex(x => SubfolderPicker.Normalize(x) == current);
+                if (index < 0) return;
+
+                var candidates = new List<string>();
+                for (var i = index + step; i >= 0 && i < folders.Count; i += step) candidates.Add(folders[i]);
+                if (candidates.Count == 0) continue;
+
+                _prefetchedFor = request;
+                SceneThumbnails.PrefetchFolder(candidates, step < 0);
+            }
+        }
 
         private static object GetTree()
         {

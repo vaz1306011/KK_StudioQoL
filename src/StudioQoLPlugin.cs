@@ -84,6 +84,7 @@ namespace StudioQoL
 
             // Called by the Refresh thumbnails button and when BrowserFolders notices folder changes
             harmony.PatchAll(typeof(SceneHooks));
+            harmony.PatchAll(typeof(SceneThumbnails));
             harmony.PatchAll(typeof(CharaHooks));
             harmony.PatchAll(typeof(SceneUseHooks));
             harmony.PatchAll(typeof(CharaUseHooks));
@@ -180,6 +181,15 @@ namespace StudioQoL
                 Logger.LogError(ex);
             }
 
+            try
+            {
+                SceneThumbnails.Update();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+
             if (SelectFemaleKey.Value.IsDown())
             {
                 try
@@ -264,14 +274,25 @@ namespace StudioQoL
                 ScenePicker.KeepPageOnDelete();
             }
 
+            [HarmonyPrefix]
+            [HarmonyPriority(Priority.First)]
+            [HarmonyPatch(typeof(Studio.SceneLoadScene), "SetPage")]
+            internal static void SetPagePrefix(out System.Diagnostics.Stopwatch __state)
+            {
+                __state = System.Diagnostics.Stopwatch.StartNew();
+            }
+
             [HarmonyPostfix]
             [HarmonyPatch(typeof(Studio.SceneLoadScene), "SetPage")]
-            internal static void SetPagePostfix(Studio.SceneLoadScene __instance)
+            internal static void SetPagePostfix(Studio.SceneLoadScene __instance, System.Diagnostics.Stopwatch __state)
             {
                 try
                 {
+                    SceneThumbnails.AfterSetPage(__instance, Traverse.Create(__instance).Field("listPath").GetValue<System.Collections.Generic.List<string>>());
                     ScenePicker.UpdateThumbnailLabels(__instance);
                     ScenePageWheel.Attach(__instance);
+                    ScenePageWheel.PrefetchNeighbour(__instance);
+                    Logger.LogDebug($"SetPage {Studio.SceneLoadScene.page}: {__state.Elapsed.TotalMilliseconds:0.0} ms");
                 }
                 catch (System.Exception ex)
                 {
