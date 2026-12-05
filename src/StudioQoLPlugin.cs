@@ -93,7 +93,7 @@ namespace StudioQoL
                 "Comma separated. Colliders on scene items whose name contains any of these (case insensitive) are removed from the hair. Characters' own colliders are never touched.");
 
             ColliderPromptEnabled = Config.Bind("Hair", "Prompt after changing character", true,
-                "While the hair collider block is off, changing a character in a scene with such a collider asks next to the workspace whether to switch it on. Asked only once per scene.");
+                "While the hair collider block is off, changing a character in a scene with such a collider asks next to the workspace whether to switch it on. Asked only once per scene, and not after the hotkey was used in it.");
 
             WorkspaceTreeButton.Init();
 

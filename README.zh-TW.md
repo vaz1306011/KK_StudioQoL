@@ -82,7 +82,7 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 
 - 有些場景卡的 j694 Dynamic Bone Collider 會讓頭髮黏住不動。快捷鍵（預設 `Ctrl+J`）是屏蔽開關，預設關閉：按一下把 j694（或名稱為 DynamicBoneCollider 的場景物件）從所有角色的頭髮骨骼上屏蔽，再按一下取消屏蔽、把碰撞體放回去。
 - 開啟期間替換或新增角色都會自動保持屏蔽。載入下一個場景或重置場景後回到關閉。
-- 關閉時在有這種碰撞體的場景替換角色，工作區左側會跳出提示，按 **Block** 開啟屏蔽，按 **Ignore** 關掉提示。每個場景只跳一次，不論按哪個，之後替換角色都不再跳，載入下一個場景或重置場景後重新計算。F1 設定 `Hair > Prompt after changing character` 可關閉提示。
+- 關閉時在有這種碰撞體的場景替換角色，工作區左側會跳出提示，按 **Block** 開啟屏蔽，按 **Ignore** 關掉提示。每個場景只跳一次：不論按哪個，或在該場景手動按過快捷鍵切換過，之後替換角色都不再跳，載入下一個場景或重置場景後重新計算。F1 設定 `Hair > Prompt after changing character` 可關閉提示。
 - 包含用配件做成的頭髮，衣服、胸部、長條物體等其他骨骼不會被動到。
 - 只改動 DynamicBone 的碰撞清單，不會刪除物件。
 - F1 設定 `Hotkeys > Free hair from colliders` 可更改快捷鍵，`Hair > Collider name keywords` 可更改要屏蔽的碰撞體名稱關鍵字（逗號分隔，不分大小寫），預設 `j694,DynamicBoneCollider`。只會處理場景物件上的碰撞體，角色自己的碰撞體不會動。

@@ -32,6 +32,8 @@ namespace StudioQoL
         public static void Toggle()
         {
             if (StudioQoLPlugin.IsTyping()) return;
+            // The user has found the switch, no need to ask about it in this scene any more
+            ColliderPrompt.Skip();
             if (Blocking) Unblock();
             else Block();
         }

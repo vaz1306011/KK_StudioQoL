@@ -8,8 +8,8 @@ namespace StudioQoL
 {
     /// <summary>
     /// While the hair collider block is off, asks next to the workspace panel whether to switch it on after a character
-    /// is changed in a scene that has such a collider. Asked only once per scene, whatever the answer. While the block
-    /// is on, a change just keeps it on.
+    /// is changed in a scene that has such a collider. Asked only once per scene, whatever the answer, and not at all once
+    /// the hotkey was used in the scene. While the block is on, a change just keeps it on.
     /// </summary>
     internal static class ColliderPrompt
     {
@@ -18,7 +18,7 @@ namespace StudioQoL
         private const float Gap = 8f;
 
         private static bool _ask;
-        // The question was shown in the current scene
+        // The question was shown, or made pointless by the hotkey, in the current scene
         private static bool _asked;
         private static float _nextCheck;
         private static GameObject _root;
@@ -54,13 +54,6 @@ namespace StudioQoL
 
             if (_root == null || !_root.activeSelf) return;
 
-            // Switched on with the hotkey meanwhile
-            if (HairColliders.Blocking)
-            {
-                Hide();
-                return;
-            }
-
             // The collider may be gone meanwhile, deleted by hand for example
             if (Time.unscaledTime >= _nextCheck)
             {
@@ -73,6 +66,14 @@ namespace StudioQoL
             }
 
             Place();
+        }
+
+        /// <summary>Don't ask in the current scene any more, and close the question if it is open.</summary>
+        public static void Skip()
+        {
+            _asked = true;
+            _ask = false;
+            Hide();
         }
 
         private static void Confirm()
