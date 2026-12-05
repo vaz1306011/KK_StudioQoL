@@ -30,6 +30,7 @@ namespace StudioQoL
         internal static ConfigEntry<int> HistoryLimit { get; private set; }
         internal static ConfigEntry<int> MostUsedLimit { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> SelectFemaleKey { get; private set; }
+        internal static ConfigEntry<bool> DisableIme { get; private set; }
         internal static ConfigEntry<bool> ShowSceneLoad { get; private set; }
         internal static ConfigEntry<bool> ShowSceneImport { get; private set; }
         internal static ConfigEntry<bool> ShowSceneCancel { get; private set; }
@@ -84,6 +85,9 @@ namespace StudioQoL
 
             SelectFemaleKey = Config.Bind("Hotkeys", "Select female characters", new KeyboardShortcut(KeyCode.F, KeyCode.LeftControl, KeyCode.LeftShift),
                 "Selects the female characters in the scene that share a name. Press again to move on to the next name.");
+
+            DisableIme = Config.Bind("Hotkeys", "Turn off IME outside text fields", true,
+                "A Chinese / Japanese input method takes Shift for itself, so hotkeys with Shift don't work while it is on. This turns the input method off for the studio while no text field has focus; clicking into a text field turns it back on.");
 
             HairColliderKey = Config.Bind("Hotkeys", "Free hair from colliders", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
                 "Switches the hair collider block on and off (off by default). While on, the scene's colliders (see Collider name keywords) don't affect the hair of any character, including hair made from accessories. Fixes hair stuck to a j694 collider. Loading or resetting the scene switches it off.");
@@ -230,6 +234,15 @@ namespace StudioQoL
 
         private void Update()
         {
+            try
+            {
+                ImeGuard.Update();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+
             try
             {
                 FemaleSelector.Update();
