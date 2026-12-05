@@ -8,7 +8,8 @@ namespace StudioQoL
 {
     /// <summary>
     /// While the hair collider block is off, asks next to the workspace panel whether to switch it on after a character
-    /// is changed in a scene that has such a collider. While it is on, a change just keeps it on.
+    /// is changed in a scene that has such a collider. Asked only once per scene, whatever the answer. While the block
+    /// is on, a change just keeps it on.
     /// </summary>
     internal static class ColliderPrompt
     {
@@ -17,6 +18,8 @@ namespace StudioQoL
         private const float Gap = 8f;
 
         private static bool _ask;
+        // The question was shown in the current scene
+        private static bool _asked;
         private static float _nextCheck;
         private static GameObject _root;
         private static RectTransform _panel;
@@ -27,7 +30,7 @@ namespace StudioQoL
         internal static void ChangeCharaPostfix()
         {
             if (HairColliders.Blocking) HairColliders.OnCharacterChanged();
-            else if (StudioQoLPlugin.ColliderPromptEnabled.Value) _ask = true;
+            else if (!_asked && StudioQoLPlugin.ColliderPromptEnabled.Value) _ask = true;
         }
 
         // Loading a scene and resetting it both start here, importing into the current scene doesn't
@@ -36,6 +39,7 @@ namespace StudioQoL
         internal static void InitScenePrefix()
         {
             _ask = false;
+            _asked = false;
             HairColliders.Reset();
             Hide();
         }
@@ -79,6 +83,7 @@ namespace StudioQoL
 
         private static void Show()
         {
+            _asked = true;
             if (_root == null) Create();
             _root.SetActive(true);
             _nextCheck = Time.unscaledTime + 1f;
