@@ -78,6 +78,11 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - After selecting, the workspace expands the characters' parent objects and scrolls to the character.
 - The selected characters are briefly tinted green, so you can see right away who was picked (Studio objects attached to them are not tinted).
 
+## Hotkeys with a Chinese / Japanese input method
+
+- A Chinese / Japanese input method takes Shift for switching its own mode, so hotkeys with Shift used to do nothing until you switched to English. The input method is now turned off for the studio while no text field has focus, and turned back on when you click into one, so names can still be typed in Chinese / Japanese.
+- Turn this off with the F1 setting `Hotkeys > Turn off IME outside text fields`.
+
 ## Keep the original uncensor
 
 - When a replaced character comes with another Uncensor Selector choice (body / penis / balls) than the character originally in its place in the scene, a prompt shows left of the workspace. **Use original** gives it the original's choice.
