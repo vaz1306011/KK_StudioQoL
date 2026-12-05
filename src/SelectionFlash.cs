@@ -13,8 +13,9 @@ namespace StudioQoL
     /// </summary>
     internal static class SelectionFlash
     {
-        private const float Duration = 1f;
-        private const float FadeStart = 0.4f;
+        private const float Duration = 0.2f;
+        private const float FadeStart = 0.1f;
+        private const float MaxStep = 1f / 30f;
         private const float Alpha = 0.6f;
         private const CameraEvent When = CameraEvent.AfterForwardAlpha;
 
@@ -26,7 +27,7 @@ namespace StudioQoL
         private static Material depthMaterial;
         private static Material tintMaterial;
         private static Mesh quad;
-        private static float startTime;
+        private static float elapsed;
 
         public static void Show(IEnumerable<OCIChar> characters)
         {
@@ -62,8 +63,8 @@ namespace StudioQoL
             buffer.DrawMesh(quad, Matrix4x4.identity, tintMaterial);
 
             camera = main;
-            startTime = Time.unscaledTime;
-            UpdateEffect(0f);
+            elapsed = 0f;
+            UpdateEffect();
             camera.AddCommandBuffer(When, buffer);
         }
 
@@ -72,12 +73,13 @@ namespace StudioQoL
         {
             if (buffer == null) return;
 
-            var elapsed = Time.unscaledTime - startTime;
+            // Selecting can stall a frame for longer than the whole flash, a single frame only counts up to MaxStep
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, MaxStep);
             // A destroyed renderer means the character was removed or replaced
             if (elapsed >= Duration || camera == null || renderers.Any(x => x == null))
                 Stop();
             else
-                UpdateEffect(elapsed);
+                UpdateEffect();
         }
 
         private static void Stop()
@@ -92,7 +94,7 @@ namespace StudioQoL
             renderers.Clear();
         }
 
-        private static void UpdateEffect(float elapsed)
+        private static void UpdateEffect()
         {
             var color = TintColor;
             color.a = Alpha * (1f - Mathf.Clamp01((elapsed - FadeStart) / (Duration - FadeStart)));
