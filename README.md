@@ -73,7 +73,7 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 ## Select female characters
 
 - A hotkey (default `Ctrl+Shift+F`) selects the female characters in the current scene. Characters with the same name are selected together.
-- If the scene has female characters with different names, press the hotkey again to move to the next name. After the last one it goes back to the first.
+- Selection starts with the topmost female character in the workspace. If the scene has female characters with different names, press the hotkey again to move to the next name further down. After the last one it goes back to the top.
 - Change the hotkey with the F1 setting `Hotkeys > Select female characters`.
 - After selecting, the workspace expands the characters' parent objects and scrolls to the character.
 

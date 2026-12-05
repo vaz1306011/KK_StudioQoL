@@ -29,19 +29,21 @@ namespace StudioQoL
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;
 
-            var groups = studio.dicInfo.Values
-                .OfType<OCIChar>()
-                .Where(x => x.sex == 1)
-                .OrderBy(x => x.oiCharInfo.dicKey)
+            var tree = studio.treeNodeCtrl;
+            var roots = Traverse.Create(tree).Field("m_TreeNodeObject").GetValue<List<TreeNodeObject>>();
+
+            // In workspace order, so the groups and the characters in each group go from top to bottom
+            var groups = InDisplayOrder(roots)
+                .Select(x => studio.dicInfo.TryGetValue(x, out var info) ? info as OCIChar : null)
+                .Where(x => x != null && x.sex == 1)
                 .GroupBy(x => GetName(x))
                 .Select(g => g.ToList())
                 .ToList();
             if (groups.Count == 0) return;
 
-            var tree = studio.treeNodeCtrl;
             var current = new HashSet<TreeNodeObject>(tree.selectNodes);
 
-            // Continue after the group that is currently selected, otherwise start from the first
+            // Continue after the group that is currently selected, otherwise start from the topmost
             var index = groups.FindIndex(g => g.Count == current.Count && g.All(x => current.Contains(x.treeNodeObject)));
             var next = groups[(index + 1) % groups.Count];
 
@@ -104,6 +106,17 @@ namespace StudioQoL
             // Where the node's center sits in the content, as the normalized position that puts it in the middle of the viewport
             var nodeY = RectTransformUtility.CalculateRelativeRectTransformBounds(content, node.rectNode).center.y;
             scrollRect.verticalNormalizedPosition = Mathf.Clamp01((nodeY - content.rect.yMin - viewport.rect.height / 2f) / scrollable);
+        }
+
+        // Depth first, the same order TreeNodeCtrl lays the nodes out in, including those inside collapsed parents
+        private static IEnumerable<TreeNodeObject> InDisplayOrder(IEnumerable<TreeNodeObject> nodes)
+        {
+            foreach (var node in nodes)
+            {
+                yield return node;
+                foreach (var child in InDisplayOrder(node.child))
+                    yield return child;
+            }
         }
 
         // Characters without a name each count as their own group
