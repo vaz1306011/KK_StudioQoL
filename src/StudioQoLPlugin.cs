@@ -41,6 +41,7 @@ namespace StudioQoL
         internal static ConfigEntry<string> HairColliderKeywords { get; private set; }
         internal static ConfigEntry<bool> ColliderPromptEnabled { get; private set; }
         internal static ConfigEntry<bool> UncensorPromptEnabled { get; private set; }
+        internal static ConfigEntry<Vector2> PromptPosition { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> DecensorKey { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> DumpMaterialsKey { get; private set; }
@@ -98,6 +99,9 @@ namespace StudioQoL
 
             UncensorPromptEnabled = Config.Bind("Character", "Prompt to keep uncensor after changing character", true,
                 "When a replaced character has another Uncensor Selector choice (body, penis, balls) than the character originally in its place, asks next to the workspace whether to use the original's. Asked only once per scene; once confirmed, later replacements follow without asking until another scene is loaded.");
+
+            PromptPosition = Config.Bind("Prompts", "Position", new Vector2(-1f, -1f),
+                "Where the questions shown after changing a character appear: their top right corner as fractions of the screen from the bottom left, set by dragging them. -1, -1 places them next to the workspace.");
 
             WorkspaceTreeButton.Init();
 
