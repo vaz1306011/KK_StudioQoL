@@ -203,6 +203,15 @@ namespace StudioQoL
             {
                 Logger.LogError(ex);
             }
+
+            try
+            {
+                SelectionFlash.LateUpdate();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
         }
 
         private void Update()

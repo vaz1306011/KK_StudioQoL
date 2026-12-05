@@ -76,6 +76,7 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - Selection starts with the topmost female character in the workspace. If the scene has female characters with different names, press the hotkey again to move to the next name further down. After the last one it goes back to the top.
 - Change the hotkey with the F1 setting `Hotkeys > Select female characters`.
 - After selecting, the workspace expands the characters' parent objects and scrolls to the character.
+- The selected characters are briefly tinted green, so you can see right away who was picked (Studio objects attached to them are not tinted).
 
 ## Free hair from colliders
 

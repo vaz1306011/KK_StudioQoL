@@ -52,6 +52,7 @@ namespace StudioQoL
             var add = Traverse.Create(tree).Method("AddSelectNode", new[] { typeof(TreeNodeObject), typeof(bool) });
             foreach (var chara in next.Skip(1))
                 add.GetValue(chara.treeNodeObject, true);
+            SelectionFlash.Show(next);
 
             // A character inside a folder or another object is hidden while its parent is collapsed
             var node = next[0].treeNodeObject;
