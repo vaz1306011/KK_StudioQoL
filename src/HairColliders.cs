@@ -6,53 +6,150 @@ using UnityEngine;
 namespace StudioQoL
 {
     /// <summary>
-    /// Stops the scene items' Dynamic Bone Colliders whose name matches the configured keywords (j694 by default) from affecting the hair of the selected characters (all characters when none is selected),
-    /// both the hair itself and hair made from accessories. The hair no longer sticks to the colliders, nothing else is touched.
-    /// Only the DynamicBone collider lists are changed, loading the scene again or changing the hair brings the colliders back.
+    /// A switch, off by default: while on, the scene items' Dynamic Bone Colliders whose name matches the configured keywords
+    /// (j694 by default) are kept from affecting the hair of every character, both the hair itself and hair made from accessories.
+    /// Switching it off puts back the colliders it removed. Only the DynamicBone collider lists are changed, and loading or
+    /// resetting the scene switches it off.
     /// </summary>
     internal static class HairColliders
     {
-        public static void Apply()
+        // While on, the hair is checked this often: new characters and anything that puts the colliders back are caught
+        private const float Interval = 0.5f;
+        // KKPE puts the colliders back on a changed character's hair right away and again one and two frames later,
+        // so the first frames after a change are all checked
+        private const int FramesAfterChange = 10;
+
+        // What was removed from each hair bone, put back when switched off
+        private static readonly Dictionary<DynamicBone, HashSet<DynamicBoneCollider>> Removed = new Dictionary<DynamicBone, HashSet<DynamicBoneCollider>>();
+
+        private static float _nextCheck;
+        private static int _changeFrame = -1;
+        private static int _removedSinceChange;
+
+        public static bool Blocking { get; private set; }
+
+        /// <summary>The hotkey.</summary>
+        public static void Toggle()
         {
             if (StudioQoLPlugin.IsTyping()) return;
+            // The user has found the switch, no need to ask about it in this scene any more
+            ColliderPrompt.Skip();
+            if (Blocking) Unblock();
+            else Block();
+        }
+
+        public static void Block()
+        {
+            var studio = Singleton<Studio.Studio>.Instance;
+            if (studio == null) return;
+
+            Blocking = true;
+            int bones;
+            var removed = Enforce(studio, out bones);
+            StudioQoLPlugin.Logger.LogMessage("Hair collider block ON: removed \"" + StudioQoLPlugin.HairColliderKeywords.Value + "\" from " + bones + " hair bone(s) (" + removed + " links)");
+        }
+
+        private static void Unblock()
+        {
+            var restored = 0;
+            foreach (var pair in Removed)
+            {
+                // Bones of replaced characters and deleted colliders are gone, nothing to put back there
+                if (pair.Key == null || pair.Key.m_Colliders == null) continue;
+
+                foreach (var c in pair.Value)
+                {
+                    if (c == null || pair.Key.m_Colliders.Contains(c)) continue;
+                    pair.Key.m_Colliders.Add(c);
+                    restored++;
+                }
+            }
+
+            Reset();
+            StudioQoLPlugin.Logger.LogMessage("Hair collider block OFF: restored " + restored + " links");
+        }
+
+        /// <summary>Switches off without putting anything back, for when the scene is thrown away.</summary>
+        public static void Reset()
+        {
+            Blocking = false;
+            Removed.Clear();
+            _changeFrame = -1;
+        }
+
+        /// <summary>A character was changed: its new hair is freed as soon as the colliders show up on it.</summary>
+        public static void OnCharacterChanged()
+        {
+            if (!Blocking) return;
+            _changeFrame = Time.frameCount;
+            _removedSinceChange = 0;
+        }
+
+        public static void Update()
+        {
+            if (!Blocking) return;
+
+            var changing = _changeFrame >= 0;
+            if (!changing && Time.unscaledTime < _nextCheck) return;
 
             var studio = Singleton<Studio.Studio>.Instance;
             if (studio == null) return;
 
-            var keyword = StudioQoLPlugin.HairColliderKeywords.Value;
-            var keywords = keyword.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
-            if (keywords.Length == 0) return;
+            int bones;
+            var removed = Enforce(studio, out bones);
+            if (!changing) return;
 
-            var colliders = FindColliders(studio, keywords);
-            if (colliders.Count == 0)
-            {
-                StudioQoLPlugin.Logger.LogMessage("No \"" + keyword + "\" collider found in the scene");
-                return;
-            }
+            _removedSinceChange += removed;
+            if (Time.frameCount - _changeFrame < FramesAfterChange) return;
+            _changeFrame = -1;
+            if (_removedSinceChange > 0)
+                StudioQoLPlugin.Logger.LogMessage("Hair collider block still ON: removed " + _removedSinceChange + " links from the changed character");
+        }
 
-            var charas = studio.dicInfo.Values.OfType<OCIChar>().ToList();
-            var selected = new HashSet<TreeNodeObject>(studio.treeNodeCtrl.selectNodes);
-            var targets = charas.Where(x => selected.Contains(x.treeNodeObject)).ToList();
-            if (targets.Count == 0) targets = charas;
+        /// <summary>Whether the scene has a collider that blocking would remove from the hair.</summary>
+        public static bool SceneHasColliders()
+        {
+            var studio = Singleton<Studio.Studio>.Instance;
+            return studio != null && FindColliders(studio, GetKeywords()).Count > 0;
+        }
 
-            var bones = 0;
+        /// <summary>Removes the matching colliders from the hair of every character. Returns the links removed.</summary>
+        private static int Enforce(Studio.Studio studio, out int bones)
+        {
+            _nextCheck = Time.unscaledTime + Interval;
+            bones = 0;
+
+            var colliders = FindColliders(studio, GetKeywords());
+            if (colliders.Count == 0) return 0;
+
             var removed = 0;
-            foreach (var chara in targets)
+            foreach (var chara in studio.dicInfo.Values.OfType<OCIChar>())
             {
+                if (chara.charInfo == null) continue;
+
                 foreach (var bone in GetHairBones(chara.charInfo))
                 {
                     if (bone.m_Colliders == null) continue;
 
-                    // Destroyed colliders are dropped too, but only the scene's colliders count as removed
-                    var count = bone.m_Colliders.RemoveAll(c => c != null && colliders.Contains(c));
-                    bone.m_Colliders.RemoveAll(c => c == null);
-                    if (count == 0) continue;
+                    var found = bone.m_Colliders.Where(c => c != null && colliders.Contains(c)).ToList();
+                    if (found.Count == 0) continue;
+
+                    HashSet<DynamicBoneCollider> record;
+                    if (!Removed.TryGetValue(bone, out record))
+                        Removed[bone] = record = new HashSet<DynamicBoneCollider>();
+                    record.UnionWith(found);
+
+                    removed += bone.m_Colliders.RemoveAll(c => c != null && colliders.Contains(c));
                     bones++;
-                    removed += count;
                 }
             }
 
-            StudioQoLPlugin.Logger.LogMessage(targets.Count + " character(s): removed \"" + keyword + "\" from " + bones + " hair bone(s) (" + removed + " links)");
+            return removed;
+        }
+
+        private static string[] GetKeywords()
+        {
+            return StudioQoLPlugin.HairColliderKeywords.Value.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
         }
 
         /// <summary>Debug: writes the selected characters' own colliders and the settings of their hair bones to the BepInEx log.</summary>

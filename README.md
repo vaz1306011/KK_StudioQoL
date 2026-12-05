@@ -80,10 +80,12 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 
 ## Free hair from colliders
 
-- The j694 Dynamic Bone Collider in some scene cards makes hair stick in place. A hotkey (default `Ctrl+J`) removes j694 (or scene objects named DynamicBoneCollider) from the hair bones of the selected characters, or of all characters when none is selected.
+- The j694 Dynamic Bone Collider in some scene cards makes hair stick in place. A hotkey (default `Ctrl+J`) switches a block on and off, off by default: while on, j694 (or scene objects named DynamicBoneCollider) doesn't affect the hair bones of any character; pressing it again puts the colliders back.
+- While on, characters that are changed or added stay blocked. Loading another scene or resetting the scene switches it off.
+- While off, changing a character in a scene with such a collider shows a prompt left of the workspace. **Block** switches the block on, **Ignore** closes it. It is shown only once per scene: whichever you press, or once you have used the hotkey in the scene, later changes don't show it until another scene is loaded or the scene is reset. Turn the prompt off with the F1 setting `Hair > Prompt after changing character`.
 - Hair made from accessories is included. Other bones such as clothes, breasts and long objects are not touched.
-- Only the DynamicBone collider lists are changed, so reloading the scene or changing the hairstyle restores them.
-- Change the hotkey with the F1 setting `Hotkeys > Free hair from colliders`, and the collider name keywords to remove with `Hair > Collider name keywords` (comma separated, case insensitive, default `j694,DynamicBoneCollider`). Only colliders on scene objects are affected; the characters' own colliders are left alone.
+- Only the DynamicBone collider lists are changed, no object is deleted.
+- Change the hotkey with the F1 setting `Hotkeys > Free hair from colliders`, and the collider name keywords to block with `Hair > Collider name keywords` (comma separated, case insensitive, default `j694,DynamicBoneCollider`). Only colliders on scene objects are affected; the characters' own colliders are left alone.
 
 ## Workspace expand / collapse
 

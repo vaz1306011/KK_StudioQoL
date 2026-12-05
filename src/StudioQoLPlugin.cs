@@ -39,6 +39,7 @@ namespace StudioQoL
         internal static ConfigEntry<KeyboardShortcut> HairColliderKey { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> DumpHairKey { get; private set; }
         internal static ConfigEntry<string> HairColliderKeywords { get; private set; }
+        internal static ConfigEntry<bool> ColliderPromptEnabled { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> DecensorKey { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> DumpMaterialsKey { get; private set; }
@@ -83,13 +84,16 @@ namespace StudioQoL
                 "Selects the female characters in the scene that share a name. Press again to move on to the next name.");
 
             HairColliderKey = Config.Bind("Hotkeys", "Free hair from colliders", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
-                "Stops the scene's colliders (see Collider name keywords) from affecting the hair of the selected characters (all characters when none is selected), including hair made from accessories. Fixes hair stuck to a j694 collider. Load the scene again to undo.");
+                "Switches the hair collider block on and off (off by default). While on, the scene's colliders (see Collider name keywords) don't affect the hair of any character, including hair made from accessories. Fixes hair stuck to a j694 collider. Loading or resetting the scene switches it off.");
 
             DumpHairKey = Config.Bind("Hotkeys", "Dump hair colliders (debug)", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl, KeyCode.LeftAlt),
                 "Writes the selected characters' colliders and hair bone settings to the BepInEx log, for debugging hair clipping.");
 
             HairColliderKeywords = Config.Bind("Hair", "Collider name keywords", "j694,DynamicBoneCollider",
                 "Comma separated. Colliders on scene items whose name contains any of these (case insensitive) are removed from the hair. Characters' own colliders are never touched.");
+
+            ColliderPromptEnabled = Config.Bind("Hair", "Prompt after changing character", true,
+                "While the hair collider block is off, changing a character in a scene with such a collider asks next to the workspace whether to switch it on. Asked only once per scene, and not after the hotkey was used in it.");
 
             WorkspaceTreeButton.Init();
 
@@ -123,6 +127,7 @@ namespace StudioQoL
             harmony.PatchAll(typeof(CharaHooks));
             harmony.PatchAll(typeof(SceneUseHooks));
             harmony.PatchAll(typeof(CharaUseHooks));
+            harmony.PatchAll(typeof(ColliderPrompt));
 
             harmony.Patch(target, prefix: new HarmonyMethod(typeof(FolderTreeButtons), nameof(FolderTreeButtons.DrawButtonsPrefix)) { priority = Priority.Low });
 
@@ -252,6 +257,16 @@ namespace StudioQoL
                 Logger.LogError(ex);
             }
 
+            try
+            {
+                HairColliders.Update();
+                ColliderPrompt.Update();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+
             if (SelectFemaleKey.Value.IsDown())
             {
                 try
@@ -280,7 +295,7 @@ namespace StudioQoL
             {
                 try
                 {
-                    HairColliders.Apply();
+                    HairColliders.Toggle();
                 }
                 catch (System.Exception ex)
                 {
