@@ -16,6 +16,8 @@ namespace StudioQoL
         private const float Width = 330f;
         private const float Height = 104f;
         private const float Gap = 8f;
+        // Distance from the top of the screen, clears the studio's camera save slots and the camera list under them
+        private const float Top = 80f;
 
         private static bool _ask;
         // The question was shown, or made pointless by the hotkey, in the current scene
@@ -160,7 +162,7 @@ namespace StudioQoL
             AddText(rect, Vector2.zero, size, label, 15);
         }
 
-        /// <summary>Top of the screen, just left of the workspace panel, or at the right edge while that is hidden.</summary>
+        /// <summary>Below the top row of the studio, just left of the workspace panel, or at the right edge while that is hidden.</summary>
         private static void Place()
         {
             var scale = Screen.height / 1080f;
@@ -192,7 +194,7 @@ namespace StudioQoL
             }
 
             right = Mathf.Max(right, Width * scale);
-            _panel.position = new Vector3(right, Screen.height - Gap * scale, 0f);
+            _panel.position = new Vector3(right, Screen.height - Top * scale, 0f);
         }
     }
 }
