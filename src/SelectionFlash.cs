@@ -16,7 +16,7 @@ namespace StudioQoL
         private const float Duration = 0.2f;
         private const float FadeStart = 0.1f;
         private const float MaxStep = 1f / 30f;
-        private const float Alpha = 0.6f;
+        private const float Alpha = 0.35f;
         private const CameraEvent When = CameraEvent.AfterForwardAlpha;
 
         private static readonly Color TintColor = new Color(0.1f, 1f, 0.25f);
