@@ -40,6 +40,7 @@ namespace StudioQoL
         internal static ConfigEntry<KeyboardShortcut> DumpHairKey { get; private set; }
         internal static ConfigEntry<string> HairColliderKeywords { get; private set; }
         internal static ConfigEntry<bool> ColliderPromptEnabled { get; private set; }
+        internal static ConfigEntry<bool> UncensorPromptEnabled { get; private set; }
 
         internal static ConfigEntry<KeyboardShortcut> DecensorKey { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> DumpMaterialsKey { get; private set; }
@@ -95,6 +96,9 @@ namespace StudioQoL
             ColliderPromptEnabled = Config.Bind("Hair", "Prompt after changing character", true,
                 "While the hair collider block is off, changing a character in a scene with such a collider asks next to the workspace whether to switch it on. Asked only once per scene, and not after the hotkey was used in it.");
 
+            UncensorPromptEnabled = Config.Bind("Character", "Prompt to keep uncensor after changing character", true,
+                "When a replaced character has another Uncensor Selector choice (body, penis, balls) than the character originally in its place, asks next to the workspace whether to use the original's. Asked only once per scene; once confirmed, later replacements follow without asking until another scene is loaded.");
+
             WorkspaceTreeButton.Init();
 
             DecensorKey = Config.Bind("Hotkeys", "Remove mosaic", new KeyboardShortcut(KeyCode.Z, KeyCode.LeftControl, KeyCode.LeftShift),
@@ -128,6 +132,7 @@ namespace StudioQoL
             harmony.PatchAll(typeof(SceneUseHooks));
             harmony.PatchAll(typeof(CharaUseHooks));
             harmony.PatchAll(typeof(ColliderPrompt));
+            harmony.PatchAll(typeof(UncensorKeeper));
 
             harmony.Patch(target, prefix: new HarmonyMethod(typeof(FolderTreeButtons), nameof(FolderTreeButtons.DrawButtonsPrefix)) { priority = Priority.Low });
 
@@ -261,6 +266,16 @@ namespace StudioQoL
             {
                 HairColliders.Update();
                 ColliderPrompt.Update();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+
+            try
+            {
+                UncensorKeeper.Update();
+                SidePrompt.Update();
             }
             catch (System.Exception ex)
             {
