@@ -74,14 +74,14 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 
 - A hotkey (default `Ctrl+Shift+F`) selects the female characters in the current scene. Characters with the same name are selected together.
 - Selection starts with the topmost female character in the workspace. If the scene has female characters with different names, press the hotkey again to move to the next name further down. After the last one it goes back to the top.
-- Change the hotkey with the F1 setting `Hotkeys > Select female characters`.
+- Change the hotkey with the F1 setting `Character > Select female characters`.
 - After selecting, the workspace expands the characters' parent objects and scrolls to the character.
 - The selected characters are briefly tinted green, so you can see right away who was picked (Studio objects attached to them are not tinted).
 
 ## Hotkeys with a Chinese / Japanese input method
 
 - A Chinese / Japanese input method takes Shift for switching its own mode, so hotkeys with Shift used to do nothing until you switched to English. The input method is now turned off for the studio while no text field has focus, and turned back on when you click into one, so names can still be typed in Chinese / Japanese.
-- Turn this off with the F1 setting `Hotkeys > Turn off IME outside text fields`.
+- Turn this off with the F1 setting `General > Turn off IME outside text fields`.
 
 ## Keep the original uncensor
 
@@ -102,7 +102,7 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - While off, changing a character in a scene with such a collider shows a prompt left of the workspace. **Block** switches the block on, **Ignore** closes it. It is shown only once per scene: whichever you press, or once you have used the hotkey in the scene, later changes don't show it until another scene is loaded or the scene is reset. Turn the prompt off with the F1 setting `Hair > Prompt after changing character`.
 - Hair made from accessories is included. Other bones such as clothes, breasts and long objects are not touched.
 - Only the DynamicBone collider lists are changed, no object is deleted.
-- Change the hotkey with the F1 setting `Hotkeys > Free hair from colliders`, and the collider name keywords to block with `Hair > Collider name keywords` (comma separated, case insensitive, default `j694,DynamicBoneCollider`). Only colliders on scene objects are affected; the characters' own colliders are left alone.
+- Change the hotkey with the F1 setting `Hair > Free hair from colliders`, and the collider name keywords to block with `Hair > Collider name keywords` (comma separated, case insensitive, default `j694,DynamicBoneCollider`). Only colliders on scene objects are affected; the characters' own colliders are left alone.
 
 ## Workspace expand / collapse
 
@@ -113,7 +113,7 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - A hotkey (default `Ctrl+Shift+Z`) hides the mosaic of the scene items: materials using the `Custom/Pixelate` shader, or named `CensorEffectMat*` / `blur_*`.
 - Only the mosaic is hidden, the items themselves stay visible. An item whose child item carries the mosaic, or that comes with its own mosaic mesh, is not hidden as a whole.
 - Nothing is saved to the scene, reloading the scene brings the mosaic back.
-- Also removes the scene's frame image, turn this off with the F1 setting `Mosaic > Remove frame`. Change the hotkey with `Hotkeys > Remove mosaic`.
+- Also removes the scene's frame image, turn this off with the F1 setting `Mosaic > Remove frame`. Change the hotkey with `Mosaic > Remove mosaic`.
 - Also hides the folders and items whose workspace name contains `watermark` (case insensitive), together with everything under them. Change the names with `Mosaic > Hidden object names` (comma separated).
 - No on-screen message is shown, the result is only written to the BepInEx log.
 

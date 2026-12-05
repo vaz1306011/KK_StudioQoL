@@ -74,14 +74,14 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 
 - 快捷鍵（預設 `Ctrl+Shift+F`）選取目前場景中的女性角色，同名的角色會一起選取。
 - 從 workspace 最上面的女角開始選。場景裡有多個不同名字的女角時，再按一次快捷鍵往下切到下一個名字，按完最後一個會回到最上面。
-- F1 設定 `Hotkeys > Select female characters` 可更改快捷鍵。
+- F1 設定 `Character > Select female characters` 可更改快捷鍵。
 - 選取後 workspace 會自動展開角色所在的上層物件，並捲動到該角色。
 - 被選到的角色會短暫變成綠色，馬上就能看出選到誰（掛在角色身上的 Studio 物件不會變色）。
 
 ## 中文／日文輸入法下的快捷鍵
 
 - 中文／日文輸入法會把 Shift 拿去切換中英模式，以前帶 Shift 的快捷鍵要先切英文才有用。現在沒有點進文字框時會關掉 Studio 的輸入法，點進文字框就恢復，取名字照樣能打中文／日文。
-- F1 設定 `Hotkeys > Turn off IME outside text fields` 可關閉此功能。
+- F1 設定 `General > Turn off IME outside text fields` 可關閉此功能。
 
 ## 替換角色沿用原解碼
 
@@ -102,7 +102,7 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 - 關閉時在有這種碰撞體的場景替換角色，工作區左側會跳出提示，按 **Block** 開啟屏蔽，按 **Ignore** 關掉提示。每個場景只跳一次：不論按哪個，或在該場景手動按過快捷鍵切換過，之後替換角色都不再跳，載入下一個場景或重置場景後重新計算。F1 設定 `Hair > Prompt after changing character` 可關閉提示。
 - 包含用配件做成的頭髮，衣服、胸部、長條物體等其他骨骼不會被動到。
 - 只改動 DynamicBone 的碰撞清單，不會刪除物件。
-- F1 設定 `Hotkeys > Free hair from colliders` 可更改快捷鍵，`Hair > Collider name keywords` 可更改要屏蔽的碰撞體名稱關鍵字（逗號分隔，不分大小寫），預設 `j694,DynamicBoneCollider`。只會處理場景物件上的碰撞體，角色自己的碰撞體不會動。
+- F1 設定 `Hair > Free hair from colliders` 可更改快捷鍵，`Hair > Collider name keywords` 可更改要屏蔽的碰撞體名稱關鍵字（逗號分隔，不分大小寫），預設 `j694,DynamicBoneCollider`。只會處理場景物件上的碰撞體，角色自己的碰撞體不會動。
 
 ## 工作區全部展開／收合
 
@@ -113,7 +113,7 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 - 快捷鍵（預設 `Ctrl+Shift+Z`）隱藏場景道具的馬賽克：使用 `Custom/Pixelate` shader，或名稱開頭為 `CensorEffectMat` / `blur_` 的材質。
 - 只隱藏馬賽克本身，道具不會被隱藏；子物件帶有馬賽克、或自帶馬賽克網格的道具不會整個消失。
 - 不會存進場景，重載場景後馬賽克會恢復。
-- 同時會移除場景的邊框圖，F1 設定 `Mosaic > Remove frame` 可關閉；`Hotkeys > Remove mosaic` 可更改快捷鍵。
+- 同時會移除場景的邊框圖，F1 設定 `Mosaic > Remove frame` 可關閉；`Mosaic > Remove mosaic` 可更改快捷鍵。
 - 同時隱藏工作區名稱含有 `watermark`（不分大小寫）的資料夾和道具，連同底下所有東西；`Mosaic > Hidden object names` 可更改名稱（逗號分隔）。
 - 不會在畫面上跳通知，結果只寫進 BepInEx log。
 

@@ -49,6 +49,30 @@ namespace StudioQoL
         internal static ConfigEntry<bool> RemoveFrame { get; private set; }
         internal static ConfigEntry<string> HiddenNames { get; private set; }
 
+        // Categories are listed alphabetically, in the config file and in ConfigurationManager alike
+        private const string DebugSection = "Troubleshooting";
+        private const int HotkeyOrder = 100;
+
+        /// <summary>
+        /// Binds a setting that used to be under another section or key, taking over the value set there. The old entry is left
+        /// as an orphan by BepInEx when nothing binds it, it is dropped so the next save doesn't write it again.
+        /// </summary>
+        private ConfigEntry<T> BindMoved<T>(string section, string key, string oldSection, string oldKey, T defaultValue, string description)
+        {
+            // A hotkey is listed first in its category, ahead of the settings for what it does
+            var tags = typeof(T) == typeof(KeyboardShortcut) ? new object[] { new ConfigurationManagerAttributes { Order = HotkeyOrder } } : new object[0];
+            var entry = Config.Bind(section, key, defaultValue, new ConfigDescription(description, null, tags));
+            var orphans = Traverse.Create(Config).Property("OrphanedEntries").GetValue<System.Collections.Generic.Dictionary<ConfigDefinition, string>>();
+            var old = new ConfigDefinition(oldSection, oldKey);
+            if (orphans != null && orphans.TryGetValue(old, out var value))
+            {
+                entry.SetSerializedValue(value);
+                orphans.Remove(old);
+                Config.Save();
+            }
+            return entry;
+        }
+
         private void Awake()
         {
             Logger = base.Logger;
@@ -83,17 +107,14 @@ namespace StudioQoL
             foreach (var entry in new[] { ShowSceneLoad, ShowSceneImport, ShowSceneCancel, ShowSceneDelete, ShowOriginal })
                 entry.SettingChanged += (sender, args) => OriginalLocator.Refresh();
 
-            SelectFemaleKey = Config.Bind("Hotkeys", "Select female characters", new KeyboardShortcut(KeyCode.F, KeyCode.LeftControl, KeyCode.LeftShift),
+            SelectFemaleKey = BindMoved("Character", "Select female characters", "Hotkeys", "Select female characters", new KeyboardShortcut(KeyCode.F, KeyCode.LeftControl, KeyCode.LeftShift),
                 "Selects the female characters in the scene that share a name. Press again to move on to the next name.");
 
-            DisableIme = Config.Bind("Hotkeys", "Turn off IME outside text fields", true,
+            DisableIme = BindMoved("General", "Turn off IME outside text fields", "Hotkeys", "Turn off IME outside text fields", true,
                 "A Chinese / Japanese input method takes Shift for itself, so hotkeys with Shift don't work while it is on. This turns the input method off for the studio while no text field has focus; clicking into a text field turns it back on.");
 
-            HairColliderKey = Config.Bind("Hotkeys", "Free hair from colliders", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
+            HairColliderKey = BindMoved("Hair", "Free hair from colliders", "Hotkeys", "Free hair from colliders", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
                 "Switches the hair collider block on and off (off by default). While on, the scene's colliders (see Collider name keywords) don't affect the hair of any character, including hair made from accessories. Fixes hair stuck to a j694 collider. Loading or resetting the scene switches it off.");
-
-            DumpHairKey = Config.Bind("Hotkeys", "Dump hair colliders (debug)", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl, KeyCode.LeftAlt),
-                "Writes the selected characters' colliders and hair bone settings to the BepInEx log, for debugging hair clipping.");
 
             HairColliderKeywords = Config.Bind("Hair", "Collider name keywords", "j694,DynamicBoneCollider",
                 "Comma separated. Colliders on scene items whose name contains any of these (case insensitive) are removed from the hair. Characters' own colliders are never touched.");
@@ -109,17 +130,23 @@ namespace StudioQoL
 
             WorkspaceTreeButton.Init();
 
-            DecensorKey = Config.Bind("Hotkeys", "Remove mosaic", new KeyboardShortcut(KeyCode.Z, KeyCode.LeftControl, KeyCode.LeftShift),
+            DecensorKey = BindMoved("Mosaic", "Remove mosaic", "Hotkeys", "Remove mosaic", new KeyboardShortcut(KeyCode.Z, KeyCode.LeftControl, KeyCode.LeftShift),
                 "Hides the mosaic of the scene items (Custom/Pixelate shader, CensorEffectMat* / blur_* materials) without hiding the items themselves. Load the scene again to undo.");
-
-            DumpMaterialsKey = Config.Bind("Hotkeys", "Dump item materials (debug)", new KeyboardShortcut(KeyCode.Z, KeyCode.LeftControl, KeyCode.LeftAlt),
-                "Writes the renderers, materials, shaders and textures of the selected items (all items when none is selected) to the BepInEx log, for finding mosaic that Remove mosaic misses.");
 
             RemoveFrame = Config.Bind("Mosaic", "Remove frame", true,
                 "Remove mosaic also removes the scene's frame image.");
 
             HiddenNames = Config.Bind("Mosaic", "Hidden object names", "watermark",
                 "Comma separated. Remove mosaic also hides the folders and items whose name in the workspace contains any of these (case insensitive), together with everything under them. Leave empty to hide none.");
+
+            // Debug hotkeys go in a category of their own, named to come last in the list
+            DumpHairKey = BindMoved(DebugSection, "Dump hair colliders", "Hotkeys", "Dump hair colliders (debug)",
+                new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl, KeyCode.LeftAlt),
+                "Writes the selected characters' colliders and hair bone settings to the BepInEx log, for debugging hair clipping.");
+
+            DumpMaterialsKey = BindMoved(DebugSection, "Dump item materials", "Hotkeys", "Dump item materials (debug)",
+                new KeyboardShortcut(KeyCode.Z, KeyCode.LeftControl, KeyCode.LeftAlt),
+                "Writes the renderers, materials, shaders and textures of the selected items (all items when none is selected) to the BepInEx log, for finding mosaic that Remove mosaic misses.");
 
             SceneDurations.Load(System.IO.Path.Combine(Paths.CachePath, "KK_StudioQoL.durations.tsv"));
 
