@@ -24,6 +24,7 @@ namespace StudioQoL
         private static bool _asked;
         private static float _nextCheck;
         private static GameObject _root;
+        private static Canvas _canvas;
         private static RectTransform _panel;
         private static readonly Vector3[] Corners = new Vector3[4];
 
@@ -100,15 +101,12 @@ namespace StudioQoL
 
         private static void Create()
         {
-            _root = new GameObject("StudioQoL Collider prompt", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = _root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 1000;
-            var scaler = _root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 1f;
+            _root = new GameObject("StudioQoL Collider prompt", typeof(Canvas), typeof(GraphicRaycaster));
+            _canvas = _root.GetComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = 1000;
+            // Scaled by hand: a CanvasScaler only takes effect a frame later, the prompt would appear small and then jump
+            _canvas.scaleFactor = Screen.height / 1080f;
 
             _panel = AddRect("Panel", _root.transform, Vector2.zero, new Vector2(Width, Height));
             _panel.pivot = Vector2.one;
@@ -194,7 +192,9 @@ namespace StudioQoL
             }
 
             right = Mathf.Max(right, Width * scale);
-            _panel.position = new Vector3(right, Screen.height - Top * scale, 0f);
+            if (!Mathf.Approximately(_canvas.scaleFactor, scale)) _canvas.scaleFactor = scale;
+            // In canvas units from the bottom left: right even before the canvas has sized itself, unlike a world position
+            _panel.anchoredPosition = new Vector2(right / scale, Screen.height / scale - Top);
         }
     }
 }
