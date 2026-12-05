@@ -78,6 +78,18 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - After selecting, the workspace expands the characters' parent objects and scrolls to the character.
 - The selected characters are briefly tinted green, so you can see right away who was picked (Studio objects attached to them are not tinted).
 
+## Keep the original uncensor
+
+- When a replaced character comes with another Uncensor Selector choice (body / penis / balls) than the character originally in its place in the scene, a prompt shows left of the workspace. **Use original** gives it the original's choice.
+- After that, replaced characters get the original choice without asking until another scene is loaded or the scene is reset. **Ignore** leaves them as they are. The prompt is shown only once per scene, whichever you press.
+- For a female character whose penis isn't shown only the body is compared. The choice actually in use is compared: for a card without one, that is Uncensor Selector's default or random pick.
+- Needs Uncensor Selector. Turn the prompt off with the F1 setting `Character > Prompt to keep uncensor after changing character`.
+
+## Prompts
+
+- The prompts shown after changing a character (original uncensor, hair collider block) appear left of the workspace by default, stacked downwards when both are open.
+- Drag a prompt to move it, next time it appears in the same place. Reset the F1 setting `Prompts > Position` to go back to the default place.
+
 ## Free hair from colliders
 
 - The j694 Dynamic Bone Collider in some scene cards makes hair stick in place. A hotkey (default `Ctrl+J`) switches a block on and off, off by default: while on, j694 (or scene objects named DynamicBoneCollider) doesn't affect the hair bones of any character; pressing it again puts the colliders back.

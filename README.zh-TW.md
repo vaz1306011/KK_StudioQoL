@@ -78,6 +78,18 @@ Random 是資料夾視窗按鈕區的第一個按鈕，下面的 **Expand all** 
 - 選取後 workspace 會自動展開角色所在的上層物件，並捲動到該角色。
 - 被選到的角色會短暫變成綠色，馬上就能看出選到誰（掛在角色身上的 Studio 物件不會變色）。
 
+## 替換角色沿用原解碼
+
+- 替換角色後，如果新角色的 Uncensor Selector 解碼（Body / Penis / Balls）跟場景中原本那個角色的不一樣，工作區左側會跳出提示，按 **Use original** 把解碼換成原本的。
+- 按下後到載入下一個場景或重置場景前，再替換角色都自動換成原本的解碼。按 **Ignore** 則不處理。每個場景只跳一次，不論按哪個。
+- 沒有顯示男性器的女角只比對 Body。比對的是實際使用的解碼，角色卡沒有指定時由 Uncensor Selector 的預設或隨機結果決定。
+- 需要 Uncensor Selector。F1 設定 `Character > Prompt to keep uncensor after changing character` 可關閉提示。
+
+## 提示視窗
+
+- 替換角色後跳出的提示（沿用原解碼、屏蔽頭髮碰撞體）預設在工作區左側，同時出現時往下排。
+- 按住提示拖曳可移動位置，下次會從同一個地方出現。F1 設定 `Prompts > Position` 按重設可回到預設位置。
+
 ## 解除頭髮吸附
 
 - 有些場景卡的 j694 Dynamic Bone Collider 會讓頭髮黏住不動。快捷鍵（預設 `Ctrl+J`）是屏蔽開關，預設關閉：按一下把 j694（或名稱為 DynamicBoneCollider 的場景物件）從所有角色的頭髮骨骼上屏蔽，再按一下取消屏蔽、把碰撞體放回去。
