@@ -20,7 +20,7 @@ namespace StudioQoL
     public class StudioQoLPlugin : BaseUnityPlugin
     {
         public const string Guid = "vaz1306011.KK_StudioQoL";
-        public const string Version = "1.4.0";
+        public const string Version = "1.5.0";
         private const string BrowserFoldersGuid = "marco.FolderBrowser";
 
         internal static new ManualLogSource Logger { get; private set; }
