@@ -90,9 +90,15 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - For a female character whose penis isn't shown only the body is compared. The choice actually in use is compared: for a card without one, that is Uncensor Selector's default or random pick.
 - Needs Uncensor Selector. Turn the prompt off with the F1 setting `Character > Prompt to keep uncensor after changing character`.
 
+## Hide white balls
+
+- A scene item whose mod isn't installed shows up as a white ball. After loading a scene with such items, a prompt shows left of the workspace; **Hide** hides the balls.
+- Only the balls are hidden, items attached under them stay. Nothing is saved into the scene: loading it again shows them.
+- Turn the prompt off with the F1 setting `Scene > Prompt to hide white balls`.
+
 ## Prompts
 
-- The prompts shown after changing a character (original uncensor, hair collider block) appear left of the workspace by default, stacked downwards when both are open.
+- The prompts (original uncensor, hair collider block, white balls) appear left of the workspace by default, stacked downwards when both are open.
 - Drag a prompt to move it, next time it appears in the same place. Reset the F1 setting `Prompts > Position` to go back to the default place.
 
 ## Free hair from colliders
