@@ -117,6 +117,12 @@ Random is the first button in the folder window. Below it, **Expand all** / **Co
 - Also hides the folders and items whose workspace name contains `watermark` (case insensitive), together with everything under them. Change the names with `Mosaic > Hidden object names` (comma separated).
 - No on-screen message is shown, the result is only written to the BepInEx log.
 
+## UI scale
+
+- The windows of BrowserFolders, ConfigurationManager (F1) and other plugins drawn with IMGUI are sized in screen pixels, so they look smaller the higher the resolution while the game's own UI keeps its size. Their text is now scaled with the screen height, together with this plugin's prompts, all by the same ratio; rows and buttons laid out from the text grow with it, and the settings window is widened to match.
+- `General > UI scale (%)` sets that ratio: 100 is the size at 1080p.
+- Sizes a plugin fixes itself (some widths, check boxes, scroll bars) are not scaled.
+
 ## Requirements
 
 - Koikatsu + BepInEx 5

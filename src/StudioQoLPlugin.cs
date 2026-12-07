@@ -31,6 +31,7 @@ namespace StudioQoL
         internal static ConfigEntry<int> MostUsedLimit { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> SelectFemaleKey { get; private set; }
         internal static ConfigEntry<bool> DisableIme { get; private set; }
+        internal static ConfigEntry<int> UiScalePercent { get; private set; }
         internal static ConfigEntry<bool> ShowSceneLoad { get; private set; }
         internal static ConfigEntry<bool> ShowSceneImport { get; private set; }
         internal static ConfigEntry<bool> ShowSceneCancel { get; private set; }
@@ -95,6 +96,10 @@ namespace StudioQoL
             ListMinDuration = Config.Bind("Scene", "List minimum duration (seconds)", 0f,
                 new ConfigDescription("Scene cards whose Timeline is shorter than this are left out of the scene load list. Cards without Timeline count as 0. Set to 0 to list every scene. Applies when the list is refreshed (reopen the list or press Refresh thumbnails).",
                                       new AcceptableValueRange<float>(0f, 3600f)));
+
+            UiScalePercent = Config.Bind("General", "UI scale (%)", 100,
+                new ConfigDescription("Size of the plugins' UI: the windows of BrowserFolders, this settings window and other plugins drawn the same way (IMGUI), and the prompts of this plugin. They are scaled with the screen height like the game's own UI, 100 is the size they have at 1080p. Sizes a plugin fixes itself (some widths, check boxes, scroll bars) stay as they are.",
+                                      new AcceptableValueRange<int>(50, 300)));
 
             const string buttonsNote = " Delete stays at the right edge, the remaining buttons line up from the left.";
             // Listed in the order the buttons are in the row
@@ -170,6 +175,16 @@ namespace StudioQoL
             harmony.PatchAll(typeof(UncensorKeeper));
 
             harmony.Patch(target, prefix: new HarmonyMethod(typeof(FolderTreeButtons), nameof(FolderTreeButtons.DrawButtonsPrefix)) { priority = Priority.Low });
+
+            var window = AccessTools.Method("BrowserFolders.BaseFolderBrowser:DrawFolderWindow");
+            if (window != null)
+                harmony.Patch(window, prefix: new HarmonyMethod(typeof(UiScale), nameof(UiScale.DrawFolderWindowPrefix)));
+            else
+                Logger.LogWarning("BrowserFolders.BaseFolderBrowser.DrawFolderWindow not found, its rows may be cut off after changing UI scale");
+
+            var configWindow = AccessTools.Method("ConfigurationManager.ConfigurationManager:CalculateWindowRect");
+            if (configWindow != null)
+                harmony.Patch(configWindow, postfix: new HarmonyMethod(typeof(UiScale), nameof(UiScale.ConfigWindowRectPostfix)));
 
             var row = AccessTools.Method("BrowserFolders.FolderTreeView:DisplayObjectTreeHelper");
             if (row != null)
@@ -252,6 +267,18 @@ namespace StudioQoL
             try
             {
                 SelectionFlash.LateUpdate();
+            }
+            catch (System.Exception ex)
+            {
+                Logger.LogError(ex);
+            }
+        }
+
+        private void OnGUI()
+        {
+            try
+            {
+                UiScale.OnGUI();
             }
             catch (System.Exception ex)
             {
