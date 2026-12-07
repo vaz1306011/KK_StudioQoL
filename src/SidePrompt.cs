@@ -72,7 +72,7 @@ namespace StudioQoL
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 1000;
             // Scaled by hand: a CanvasScaler only takes effect a frame later, the prompt would appear small and then jump
-            _canvas.scaleFactor = Screen.height / 1080f;
+            _canvas.scaleFactor = UiScale.Factor;
         }
 
         private void Create()
@@ -140,7 +140,7 @@ namespace StudioQoL
 
         private static void Layout()
         {
-            var scale = Screen.height / 1080f;
+            var scale = UiScale.Factor;
             if (!Mathf.Approximately(_canvas.scaleFactor, scale)) _canvas.scaleFactor = scale;
 
             Vector2 corner;
